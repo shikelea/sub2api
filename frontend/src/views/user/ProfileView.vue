@@ -3,7 +3,10 @@
     <div data-testid="profile-shell" class="account-page">
       <nav :aria-label="t('nav.profile')">
         <button v-for="tab in tabs" :key="tab" :aria-pressed="section === tab" @click="section = tab">
-          {{ t('nav.' + tab) }}
+          <Icon
+            :name="tab === 'accountInfo' ? 'user' : tab === 'accountSecurity' ? 'lock' : 'bell'"
+            size="sm"
+          />{{ t('nav.' + tab) }}
         </button>
       </nav>
       <section v-show="section === 'accountInfo'">
@@ -24,7 +27,7 @@
         <ProfilePasskeyCard :enabled="passkeyEnabled" />
       </section>
       <section v-show="section === 'accountSupport'" class="space-y-5">
-        <div v-if="contactInfo" class="card border-primary-200 bg-primary-50 p-6 dark:bg-primary-900/20">
+        <div v-if="contactInfo" class="card p-6">
           <div class="flex items-center gap-4">
             <div class="rounded-xl bg-primary-100 p-3 text-primary-600">
               <Icon name="chat" size="lg" />
@@ -124,28 +127,55 @@ onMounted(async () => {
 </script>
 <style scoped>
 .account-page {
-  max-width: 1020px;
-  margin: 0 auto;
-  padding: 8px 12px 48px;
+  max-width: 1180px;
+  margin: 12px auto 48px;
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
 }
 .account-page nav {
   display: flex;
-  gap: 30px;
-  border-bottom: 1px solid var(--edge);
-  margin-bottom: 24px;
-  white-space: nowrap;
-  overflow: auto;
+  flex-direction: column;
+  gap: 5px;
 }
 .account-page nav button {
-  padding: 12px 0 15px;
-  border-bottom: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 9px;
   color: var(--muted);
   font-size: 14px;
+  text-align: left;
+}
+.account-page nav button:hover {
+  background: #8881;
 }
 .account-page nav button[aria-pressed='true'] {
-  color: var(--ink);
-  border-color: currentColor;
-  font-weight: 600;
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 550;
+}
+.account-page section {
+  min-width: 0;
+}
+.account-page :deep([data-testid='profile-basics-panel'] .grid) {
+  gap: 12px;
+}
+.account-page :deep([data-testid='profile-overview-hero'] h2) {
+  font-size: 20px;
+}
+@media (max-width: 1150px) {
+  .account-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .account-page nav {
+    flex-direction: row;
+    white-space: nowrap;
+    overflow: auto;
+  }
 }
 .account-page :deep(.card) {
   border: 1px solid var(--edge);
@@ -210,7 +240,8 @@ onMounted(async () => {
 .account-page :deep([data-testid='profile-basics-panel'] .grid > div) {
   border: 0;
   background: var(--frame);
-  padding: 22px;
+  padding: 16px 20px;
+  border-radius: 10px;
 }
 .account-page :deep([data-testid='profile-overview-hero'] > div) {
   padding: 8px 0 26px;
@@ -220,9 +251,10 @@ onMounted(async () => {
     padding: 0;
   }
   .account-page nav {
-    gap: 18px;
+    gap: 4px;
   }
   .account-page nav button {
+    padding: 9px 10px;
     font-size: 13px;
   }
   .account-page :deep(.card) {

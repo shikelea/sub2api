@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/components/common/Select.vue'
 import { computed, ref } from 'vue'
 import { Line } from 'vue-chartjs'
 import {
@@ -116,16 +117,15 @@ const options = computed<ChartOptions<'line'>>(() => ({
       <h3>{{ tr('使用趋势', 'Usage trend') }}</h3>
       <small>{{ startDate }} — {{ endDate }}</small>
       <div class="trend-options">
-        <select
-          :value="granularity"
+        <Select
+          :model-value="granularity"
           :aria-label="tr('时间粒度', 'Interval')"
-          @change="
-            $emit('update:granularity', ($event.target as HTMLSelectElement).value as 'day' | 'hour')
-          "
-        >
-          <option value="day">{{ tr('按日', 'Daily') }}</option>
-          <option value="hour">{{ tr('按小时', 'Hourly') }}</option>
-        </select>
+          :options="[
+            { value: 'day', label: tr('按日', 'Daily') },
+            { value: 'hour', label: tr('按小时', 'Hourly') },
+          ]"
+          @change="$emit('update:granularity', $event === 'hour' ? 'hour' : 'day')"
+        />
         <div class="metric-toggle">
           <button
             v-for="mode in ['requests', 'total_tokens'] as const"
@@ -197,7 +197,7 @@ small {
   margin-left: auto;
   font-size: 12px;
 }
-select {
+.trend-options :deep(.select-trigger) {
   background: var(--sheet);
   padding: 4px 7px;
   border: 1px solid var(--edge);

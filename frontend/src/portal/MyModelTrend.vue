@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/components/common/Select.vue'
 import { ref, watch } from 'vue'
 import { getDashboardTrend, type TrendResponse } from '@/api/usage'
 import { formatDateLocalInput } from '@/utils/format'
@@ -53,16 +54,17 @@ watch(
   <section class="my-8">
     <div class="mb-4 flex items-center justify-between">
       <h2 class="text-lg font-semibold">{{ tr('我的调用趋势', 'My usage trend') }}</h2>
-      <select
+      <Select
         v-if="!range"
         v-model="days"
-        class="rounded-lg border border-gray-200 bg-transparent px-3 py-2 dark:border-dark-700"
         :aria-label="tr('统计范围', 'Date range')"
-      >
-        <option v-for="n in [1, 7, 30]" :key="n" :value="n">
-          {{ n === 1 ? tr('今天', 'Today') : tr('近' + n + '天', 'Last ' + n + ' days') }}
-        </option>
-      </select>
+        :options="
+          [1, 7, 30].map((n) => ({
+            value: n,
+            label: n === 1 ? tr('今天', 'Today') : tr('近' + n + '天', 'Last ' + n + ' days'),
+          }))
+        "
+      />
     </div>
     <p v-if="failed">{{ tr('暂时无法读取用量。', 'Usage unavailable.') }}</p>
     <TokenUsageTrend v-else :trend-data="trend" :loading="loading" allow-requests />

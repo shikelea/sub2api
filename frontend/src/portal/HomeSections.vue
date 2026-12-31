@@ -117,7 +117,7 @@ POST /v1/chat/completions
       <div aria-hidden="true"><i></i><i></i><i></i></div>
       <section>
         <h2>{{ tr('开始使用 API', 'Get started') }}</h2>
-        <p>{{ subtitle }}</p>
+        <p v-if="subtitle">{{ subtitle }}</p>
         <router-link to="/keys">{{ tr('管理密钥', 'Manage keys') }} ↗</router-link>
       </section>
     </div>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useId } from 'vue'
+defineProps<{ animated?: boolean }>()
 const uid = useId()
 </script>
 <template>
-  <svg viewBox="0 0 440 420" aria-hidden="true" fill="none">
+  <svg :class="{ floating: animated }" viewBox="0 0 440 420" aria-hidden="true" fill="none">
     <defs>
       <linearGradient :id="uid + '-ice'" x2=".75" y2="1">
         <stop stop-color="#fff" />
@@ -30,12 +31,53 @@ const uid = useId()
       </g>
     </defs>
     <ellipse cx="215" cy="377" rx="124" ry="14" fill="#5257f5" opacity=".23" style="filter: blur(14px)" />
-    <use :href="'#' + uid + '-glass-unit'" transform="translate(107 158) scale(1.33)" opacity=".7" />
-    <use :href="'#' + uid + '-glass-unit'" transform="translate(115 12) scale(1.32)" opacity=".8" />
-    <use :href="'#' + uid + '-glass-unit'" transform="translate(269 133) scale(.88)" />
-    <use :href="'#' + uid + '-glass-unit'" transform="translate(37 105) scale(1.04)" />
-    <use :href="'#' + uid + '-glass-unit'" transform="translate(199 239) scale(.69)" />
-    <use :href="'#' + uid + '-glass-unit'" transform="translate(70 287) scale(.33)" />
-    <use :href="'#' + uid + '-glass-unit'" transform="translate(346 65) scale(.28)" />
+    <g><use :href="'#' + uid + '-glass-unit'" transform="translate(107 158) scale(1.33)" opacity=".7" /></g>
+    <g><use :href="'#' + uid + '-glass-unit'" transform="translate(115 12) scale(1.32)" opacity=".8" /></g>
+    <g><use :href="'#' + uid + '-glass-unit'" transform="translate(269 133) scale(.88)" /></g>
+    <g><use :href="'#' + uid + '-glass-unit'" transform="translate(37 105) scale(1.04)" /></g>
+    <g><use :href="'#' + uid + '-glass-unit'" transform="translate(199 239) scale(.69)" /></g>
+    <g><use :href="'#' + uid + '-glass-unit'" transform="translate(70 287) scale(.33)" /></g>
+    <g><use :href="'#' + uid + '-glass-unit'" transform="translate(346 65) scale(.28)" /></g>
   </svg>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .floating > g {
+    animation: drift 6s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .floating > g:nth-of-type(2n) {
+    animation-delay: -2.6s;
+    animation-duration: 7.6s;
+  }
+  .floating > g:nth-of-type(3n) {
+    animation-delay: -4.2s;
+    animation-duration: 5.5s;
+  }
+  .floating > g:nth-of-type(n + 6) {
+    animation-duration: 4.2s;
+  }
+  .floating ellipse {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: shade 6s ease-in-out infinite;
+  }
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translateY(6px);
+    }
+    50% {
+      transform: translateY(-11px) rotate(1.8deg);
+    }
+  }
+  @keyframes shade {
+    50% {
+      opacity: 0.13;
+      transform: scaleX(0.78);
+    }
+  }
+}
+</style>

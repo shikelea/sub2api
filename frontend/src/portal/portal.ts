@@ -35,7 +35,7 @@ export function usePortal() {
     const value = settings.value?.site_subtitle?.trim()
     return value && value !== 'Subscription to API Conversion Platform'
       ? value
-      : tr('模型服务与开发者平台', 'AI models and developer services')
+      : ''
   })
   return { subtitle, tr, app, auth, logo, settings, market, consolePath, base, docs }
 }

@@ -116,6 +116,7 @@ export default {
     nameLabel: '名称',
     namePlaceholder: '我的 API 密钥',
     groupLabel: '分组',
+    accessOptions: '密钥与用量限制',
     providerLabel: '厂商',
     providers: {
       anthropic: 'Anthropic',

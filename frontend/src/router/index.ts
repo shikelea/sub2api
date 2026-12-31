@@ -223,9 +223,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/chat',
-    name: 'Chat',
-    component: () => import('@/portal/ChatView.vue'),
-    meta: { requiresAuth: true, requiresAdmin: false, title: 'Chat', titleKey: 'nav.chat' }
+    redirect: '/market',
   },
   {
     path: '/keys',

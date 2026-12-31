@@ -116,6 +116,7 @@ export default {
     nameLabel: 'Name',
     namePlaceholder: 'My API Key',
     groupLabel: 'Group',
+    accessOptions: 'Key and usage limits',
     providerLabel: 'Provider',
     providers: {
       anthropic: 'Anthropic',

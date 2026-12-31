@@ -118,10 +118,10 @@ export default {
   keyUsage: {
     title: 'API Key 用量查询',
     subtitle: '输入您的 API Key 以查看实时消费金额与使用状态',
-    placeholder: 'sk-ant-mirror-xxxxxxxxxxxx',
+    placeholder: '输入 API 密钥',
     query: '查询',
     querying: '查询中...',
-    privacyNote: '您的 Key 仅在浏览器本地处理，不会被存储',
+    privacyNote: '查询时会将密钥发送至本站 API，页面不会保存密钥。',
     dateRange: '统计范围:',
     dateRangeToday: '今日',
     dateRange7d: '7 天',

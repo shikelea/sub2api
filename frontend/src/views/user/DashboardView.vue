@@ -1,14 +1,13 @@
 <script setup lang="ts">
+import Select from '@/components/common/Select.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import DateRangePicker from '@/components/common/DateRangePicker.vue'
 import Icon from '@/components/icons/Icon.vue'
-import UserDashboardStats from '@/components/user/dashboard/UserDashboardStats.vue'
 import UserDashboardCharts from '@/components/user/dashboard/UserDashboardCharts.vue'
 import { usageAPI, type UserDashboardStats as AccountStats } from '@/api/usage'
 import { list as listKeys } from '@/api/keys'
-import { getMyPlatformQuotas } from '@/api/user'
-import type { TrendDataPoint, ModelStat, PlatformQuotaItem } from '@/types'
+import type { TrendDataPoint, ModelStat } from '@/types'
 import { formatCompactNumber, formatDateLocalInput } from '@/utils/format'
 import { usePortal } from '@/portal/portal'
 import { comparisonRange, usageSummary, change } from '@/portal/usageRange'
@@ -28,7 +27,6 @@ const groups = computed(() => [
 ])
 const available = computed(() => keys.value.filter((k) => !groupId.value || k.group === groupId.value))
 const stats = ref<AccountStats>()
-const quotas = ref<PlatformQuotaItem[]>([])
 const loading = ref(true),
   failed = ref(false),
   filtersFailed = ref(false)
@@ -88,15 +86,16 @@ async function load() {
     if (id === revision) loading.value = false
   }
 }
+function chooseGroup(value: unknown) {
+  groupId.value = typeof value === 'number' ? value : undefined
+  keyId.value = undefined
+}
 async function account() {
   void auth.refreshUser().catch(() => {})
   void usageAPI
     .getDashboardStats()
     .then((result) => (stats.value = result))
     .catch(() => (stats.value = undefined))
-  void getMyPlatformQuotas()
-    .then((result) => (quotas.value = result.platform_quotas ?? []))
-    .catch(() => (quotas.value = []))
   filtersFailed.value = false
   const list: typeof keys.value = []
   try {
@@ -136,19 +135,27 @@ onMounted(refresh)
           v-model:start-date="start"
           v-model:end-date="end"
         />
-        <select
+        <Select
           v-if="groups.length"
-          v-model="groupId"
+          class="filter"
+          :model-value="groupId ?? null"
           :aria-label="tr('分组', 'Group')"
-          @change="keyId = undefined"
-        >
-          <option :value="undefined">{{ tr('全部分组', 'All groups') }}</option>
-          <option v-for="[id, name] in groups" :key="id" :value="id">{{ name }}</option>
-        </select>
-        <select v-model="keyId" aria-label="API Key">
-          <option :value="undefined">{{ tr('全部 API 密钥', 'All API keys') }}</option>
-          <option v-for="k in available" :key="k.id" :value="k.id">{{ k.name || '#' + k.id }}</option>
-        </select>
+          :options="[
+            { value: null, label: tr('全部分组', 'All groups') },
+            ...groups.map(([value, label]) => ({ value, label })),
+          ]"
+          @change="chooseGroup"
+        />
+        <Select
+          class="filter"
+          :model-value="keyId ?? null"
+          aria-label="API Key"
+          :options="[
+            { value: null, label: tr('全部密钥', 'All keys') },
+            ...available.map((k) => ({ value: k.id, label: k.name || '#' + k.id })),
+          ]"
+          @change="keyId = typeof $event === 'number' ? $event : undefined"
+        />
         <button class="reload" :disabled="loading" :aria-label="tr('刷新', 'Refresh')" @click="refresh">
           <Icon name="refresh" size="sm" :class="{ 'animate-spin': loading }" />
         </button>
@@ -186,8 +193,8 @@ onMounted(refresh)
           v-model:granularity="granularity"
         />
       </template>
-      <details v-if="stats" class="account-data">
-        <summary>
+      <aside v-if="stats" class="account-data">
+        <div class="summary">
           <b>{{ tr('账户概览', 'Account overview') }}</b
           ><span
             >{{ tr('活跃密钥', 'Active keys') }} {{ stats.active_api_keys ?? 0 }} /
@@ -197,25 +204,10 @@ onMounted(refresh)
           ><span
             >{{ tr('平均耗时', 'Avg. duration') }} {{ Math.round(stats.average_duration_ms ?? 0) }} ms</span
           >
-        </summary>
-        <p class="my-4 text-xs opacity-70">
-          {{
-            tr(
-              '以下为账户级统计，不受上方筛选影响。RPM、TPM 取近 5 分钟平均值。',
-              'Account-wide results. RPM and TPM are five-minute averages.',
-            )
-          }}
-        </p>
-        <div class="space-y-4">
-          <UserDashboardStats
-            :stats="stats"
-            :balance="auth.user?.balance || 0"
-            :is-simple="auth.isSimpleMode"
-            :platform-quotas="quotas"
-          />
         </div>
-      </details></section
-  ></AppLayout>
+      </aside>
+    </section></AppLayout
+  >
 </template>
 <style scoped>
 .usage-board {
@@ -228,7 +220,7 @@ header,
 .title,
 .number span,
 footer,
-summary {
+.summary {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -243,11 +235,19 @@ h2 {
 }
 small,
 footer,
-summary span {
+.summary span {
   color: var(--muted);
   font-size: 12px;
 }
-header select,
+.filter {
+  max-width: 180px;
+  min-width: 0;
+}
+.filter :deep(.select-trigger) {
+  height: 37px;
+  font-size: 13px;
+}
+
 .reload {
   border: 1px solid var(--edge);
   padding: 8px 12px;
@@ -306,18 +306,10 @@ footer span {
   border-radius: 12px;
   padding: 14px 18px;
 }
-summary {
-  cursor: pointer;
+.summary {
   gap: 16px;
 }
-summary:after {
-  content: '+';
-  margin-left: auto;
-  font-size: 18px;
-}
-details[open] summary:after {
-  content: '−';
-}
+
 @media (max-width: 900px) {
   .numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -336,10 +328,9 @@ details[open] summary:after {
   header {
     gap: 7px;
   }
-  header select {
+  header .filter {
     flex: 1;
     min-width: 0;
-    padding-inline: 6px;
   }
   header :deep(.date-picker-trigger) {
     padding-inline: 8px;
@@ -353,13 +344,13 @@ details[open] summary:after {
     height: 20px;
     padding: 3px;
   }
-  header select {
+  header .filter {
     max-width: 150px;
   }
   footer {
     padding: 5px 8px;
   }
-  .account-data summary {
+  .account-data .summary {
     gap: 10px;
   }
 }

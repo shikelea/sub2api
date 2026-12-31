@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 import GlassArt from '@/portal/GlassArt.vue'
 import { usePortal } from '@/portal/portal'
-const { app, logo, tr, subtitle } = usePortal()
+const { app, logo, tr } = usePortal()
 onMounted(() => {
   void app.fetchPublicSettings()
 })
@@ -15,8 +15,7 @@ onMounted(() => {
     >
     <div class="access-body">
       <div class="visual">
-        <GlassArt />
-        <p>{{ subtitle }}</p>
+        <GlassArt animated />
       </div>
       <section>
         <slot />

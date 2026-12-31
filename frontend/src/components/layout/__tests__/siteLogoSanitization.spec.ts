@@ -9,6 +9,9 @@ const sidebarSource = readFileSync(resolve(dir, '../AppSidebar.vue'), 'utf8')
 const homeViewSource = readFileSync(resolve(dir, '../../../views/HomeView.vue'), 'utf8')
 const keyUsageViewSource = readFileSync(resolve(dir, '../../../views/KeyUsageView.vue'), 'utf8')
 
+const portal = readFileSync(resolve(dir, '../../../portal/portal.ts'), 'utf8')
+const nav = readFileSync(resolve(dir, '../../../portal/PortalNav.vue'), 'utf8')
+
 describe('site_logo sanitization', () => {
   it('AppSidebar imports sanitizeUrl and applies it to siteLogo', () => {
     expect(sidebarSource).toContain("import { sanitizeUrl } from '@/utils/url'")
@@ -19,12 +22,14 @@ describe('site_logo sanitization', () => {
     expect(homeViewSource).toContain('sanitizeUrl(appStore.cachedPublicSettings?.site_logo || appStore.siteLogo')
   })
 
-  it('KeyUsageView applies sanitizeUrl to siteLogo', () => {
-    expect(keyUsageViewSource).toContain('sanitizeUrl(appStore.cachedPublicSettings?.site_logo || appStore.siteLogo')
+  it('KeyUsageView navigation applies sanitizeUrl to siteLogo', () => {
+    expect(keyUsageViewSource).toContain('<PortalNav')
+    expect(nav).toContain('usePortal()')
+    expect(portal).toContain('sanitizeUrl(app.siteLogo')
   })
 
   it('all three pass allowRelative and allowDataUrl options', () => {
-    for (const src of [sidebarSource, homeViewSource, keyUsageViewSource]) {
+    for (const src of [sidebarSource, homeViewSource, portal]) {
       expect(src).toContain('allowRelative: true')
       expect(src).toContain('allowDataUrl: true')
     }

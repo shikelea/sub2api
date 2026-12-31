@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/components/common/Select.vue'
 import { usePortal } from './portal'
 import { watch, ref, computed } from 'vue'
 import HealthHistory from './HealthHistory.vue'
@@ -91,14 +92,13 @@ const ms = (n: number | null) => (n == null ? '—' : Math.round(n) + ' ms')
         <span v-else class="history opacity-60">{{ tr('暂无历史采样', 'No history') }}</span>
       </div>
       <div v-if="sampled.length" class="my-5">
-        <select
+        <Select
           v-if="sampled.length > 1"
+          class="mb-4 max-w-xs"
           v-model="index"
-          class="mb-4 rounded-lg border bg-transparent px-3 py-2"
           :aria-label="tr('监测渠道', 'Channel')"
-        >
-          <option v-for="(r, i) in sampled" :key="i" :value="i">{{ r.name }}</option>
-        </select>
+          :options="sampled.map((r, i) => ({ value: i, label: r.name }))"
+        />
         <HealthHistory v-if="sampled[index]" :row="sampled[index]" :v2="v2" />
       </div>
       <p class="mt-4 text-xs opacity-60">

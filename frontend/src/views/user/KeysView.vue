@@ -484,7 +484,7 @@
       width="normal"
       @close="closeModals"
     >
-      <form id="key-form" @submit.prevent="handleSubmit" class="space-y-5">
+      <form id="key-form" @submit.prevent="handleSubmit" class="space-y-5 key-editor">
         <div>
           <label class="input-label">{{ t('keys.nameLabel') }}</label>
           <input
@@ -499,11 +499,11 @@
 
         <fieldset v-if="!showEditModal" data-tour="key-form-provider">
           <legend class="input-label">{{ t('keys.providerLabel') }}</legend>
-          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div class="grid grid-cols-2 gap-2">
             <label
               v-for="provider in createProviderOptions"
               :key="provider.value"
-              class="relative min-w-0"
+              class="relative min-w-0 provider-choice"
               :class="provider.count === 0 ? 'cursor-not-allowed' : 'cursor-pointer'"
             >
               <input
@@ -516,7 +516,7 @@
                 @change="selectCreateProvider(provider.value)"
               />
               <span
-                class="flex h-full flex-col items-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-3 text-center transition-colors peer-checked:border-primary-500 peer-checked:bg-primary-50/60 peer-checked:ring-1 peer-checked:ring-primary-500 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500 peer-disabled:opacity-40 dark:border-dark-600 dark:bg-dark-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10"
+                class="flex h-full flex-col items-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-3 text-center transition-colors peer-checked:border-primary-500 peer-checked:bg-primary-50/60 peer-checked:ring-0 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500 peer-disabled:opacity-40 dark:border-dark-600 dark:bg-dark-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10"
                 :class="provider.count > 0 && 'hover:border-primary-300 dark:hover:border-primary-700'"
               >
                 <span class="flex h-8 items-center justify-center gap-1.5" aria-hidden="true">
@@ -592,7 +592,8 @@
           </Select>
         </div>
 
-        <!-- Custom Key Section (only for create) -->
+        <details :open="showEditModal" class="key-options"><summary>{{ t('keys.accessOptions') }}</summary>
+        <div class="space-y-5 pt-5">
         <div v-if="!showEditModal" class="space-y-3">
           <div class="flex items-center justify-between">
             <label class="input-label mb-0">{{ t('keys.customKeyLabel') }}</label>
@@ -992,6 +993,8 @@
             </div>
           </div>
         </div>
+        </div>
+        </details>
       </form>
       <template #footer>
         <div class="flex justify-end gap-3">
@@ -1002,7 +1005,7 @@
             form="key-form"
             type="submit"
             :disabled="submitting"
-            class="btn btn-primary"
+            class="btn btn-primary !bg-none !px-6"
             data-tour="key-form-submit"
           >
             <svg
@@ -1663,7 +1666,7 @@ const loadUsageStats = async (keyIds: number[], signal: AbortSignal) => {
   try {
     const usageResponse = await usageAPI.getDashboardApiKeysUsage(keyIds, { signal })
     if (signal.aborted) return
-    usageStats.value = usageResponse.stats
+    usageStats.value = usageResponse.stats ?? {}
   } catch (e) {
     if (!isAbortError(e)) {
       console.error('Failed to load usage stats:', e)
@@ -2124,3 +2127,65 @@ onUnmounted(() => {
   if (resetTimer) clearInterval(resetTimer)
 })
 </script>
+
+<style scoped>
+.key-editor .input-label {
+  font-weight: 550;
+  font-size: 13px;
+}
+.key-editor .input,
+.key-editor :deep(.select-trigger) {
+  border-radius: 9px;
+  min-height: 42px;
+}
+.provider-choice > input + span {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 8px 12px;
+  gap: 9px;
+  border: 1px solid #8883;
+  border-radius: 9px;
+  background: transparent;
+}
+.provider-choice > input:checked + span {
+  background: #8881;
+  border-color: currentColor;
+}
+.provider-choice > input + span > span:first-child {
+  height: 24px;
+}
+.provider-choice > input + span > span:first-child > span {
+  background: none;
+  width: 20px;
+  height: 20px;
+}
+.provider-choice > input + span > span:last-child {
+  font-size: 13px;
+}
+.provider-choice > span:last-child:not(:nth-child(2)) {
+  background: #18181b;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 10px;
+}
+.key-options {
+  border-top: 1px solid #8883;
+  padding-top: 18px;
+}
+.key-options summary {
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.key-options summary::marker {
+  color: #888;
+}
+.key-options button.bg-primary-600 {
+  background: #191a1e;
+}
+.dark .key-options button.bg-primary-600 {
+  background: #aaa;
+}
+</style>

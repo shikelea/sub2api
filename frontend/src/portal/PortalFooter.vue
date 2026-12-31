@@ -7,7 +7,7 @@ const { app, subtitle, settings, logo, tr, docs, consolePath } = usePortal()
     <div>
       <section>
         <router-link class="brand" to="/home"><img :src="logo" alt="" />{{ app.siteName }}</router-link>
-        <p>{{ subtitle }}</p>
+        <p v-if="subtitle">{{ subtitle }}</p>
         <p>© {{ new Date().getFullYear() }} {{ app.siteName }}</p>
       </section>
       <section>

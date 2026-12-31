@@ -2,10 +2,12 @@
 import ModelChannels from './ModelChannels.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import MyModelTrend from './MyModelTrend.vue'
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+const ModelPlayground = defineAsyncComponent(() => import('./ModelPlayground.vue'))
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import OfferTable from './OfferTable.vue'
 import { ref } from 'vue'
+const trial = ref(false)
 import { summary, capability, size, usd } from './marketData'
 import type { HealthRow } from './modelHealth'
 import { useClipboard } from '@/composables/useClipboard'
@@ -51,6 +53,12 @@ const overview = computed(() => [
 ])
 </script>
 <template>
+  <ModelPlayground
+    v-if="trial && auth.isAuthenticated"
+    :key="name"
+    :initial-model="name"
+    @close="trial = false"
+  />
   <article class="detail">
     <router-link to="/market">← {{ tr('模型市场', 'Model market') }}</router-link>
     <template v-if="matches.length || platform">
@@ -64,7 +72,15 @@ const overview = computed(() => [
           </div>
         </div>
         <a :href="docs">{{ tr('API 文档', 'API docs') }} ↗</a
-        ><router-link :to="{path:'/chat',query:{model:name}}">{{tr('开始对话','Start chat')}} ↗</router-link>
+        ><button
+          v-if="auth.isAuthenticated"
+          class="rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
+          @click="trial = true"
+        >
+          {{ tr('试用模型', 'Try model') }}</button
+        ><router-link v-else :to="{ path: '/login', query: { redirect: $route.fullPath } }">{{
+          tr('登录试用', 'Sign in to try')
+        }}</router-link>
       </header>
       <nav>
         <a href="#overview">{{ tr('介绍', 'Overview') }}</a
@@ -115,7 +131,12 @@ const overview = computed(() => [
         <ModelChannels :name="name" @health="health = $event" />
         <MyModelTrend v-if="auth.isAuthenticated && !auth.isSimpleMode" id="my-trend" :model="name" />
         <section id="connect">
-          <h2>{{ tr('API 接入', 'Connect') }} <router-link to="/keys" class="ml-3 text-sm font-normal">{{tr('管理密钥','API keys')}} ↗</router-link></h2>
+          <h2>
+            {{ tr('API 接入', 'Connect') }}
+            <router-link to="/keys" class="ml-3 text-sm font-normal"
+              >{{ tr('管理密钥', 'API keys') }} ↗</router-link
+            >
+          </h2>
           <div class="connect">
             <span>Base URL</span><code>{{ base }}</code
             ><button @click="copyToClipboard(base)">{{ tr('复制地址', 'Copy URL') }}</button>

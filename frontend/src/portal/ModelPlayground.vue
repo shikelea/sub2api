@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onBeforeUnmount, nextTick, watch, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import AppLayout from '@/components/layout/AppLayout.vue'
+import BaseDialog from '@/components/common/BaseDialog.vue'
+import Select from '@/components/common/Select.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { list } from '@/api/keys'
 import type { ApiKey } from '@/types'
@@ -10,8 +10,9 @@ import { usePortal } from './portal'
 import { readChat } from './chatStream'
 const { tr, logo, app } = usePortal()
 const { copyToClipboard } = useClipboard()
-const route = useRoute()
-const model = ref(typeof route.query.model === 'string' ? route.query.model : '')
+const props = defineProps<{ initialModel: string }>()
+defineEmits<{ close: [] }>()
+const model = ref(props.initialModel)
 const keys = ref<ApiKey[]>([]),
   keyId = ref<number | undefined>(),
   models = ref<string[]>([])
@@ -170,45 +171,43 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <AppLayout
+  <BaseDialog show width="wide" :title="tr('模型体验', 'Model playground')" @close="$emit('close')"
     ><section class="studio">
       <header>
         <div class="selectors">
-          <select
+          <Select
             v-model="keyId"
-            :disabled="busy || fetching || messages.length > 0"
+            :disabled="busy || fetching || !!messages.length"
             :aria-label="tr('选择密钥', 'API key')"
-          >
-            <option :value="undefined" disabled>
-              {{ fetching ? tr('加载中…', 'Loading…') : tr('选择 API 密钥', 'Select API key') }}
-            </option>
-            <option v-for="k in keys" :key="k.id" :value="k.id">
-              {{ k.name }} {{ k.group?.name ? ' / ' + k.group.name : '' }}
-            </option>
-          </select>
-          <input
-            v-model="model"
-            list="chat-models"
-            :disabled="busy || messages.length > 0"
-            :aria-label="tr('模型 ID', 'Model ID')"
-            :placeholder="
-              loadingModels
-                ? tr('读取模型中…', 'Loading…')
-                : tr('选择或输入模型 ID', 'Select or enter model ID')
+            :placeholder="fetching ? tr('加载中…', 'Loading…') : tr('选择 API 密钥', 'Select API key')"
+            :options="
+              keys.map((k) => ({
+                value: k.id,
+                label: k.name + (k.group?.name ? ' / ' + k.group.name : ''),
+              }))
             "
-          /><datalist id="chat-models">
-            <option v-for="name in models" :key="name" :value="name" />
-          </datalist>
+          /><Select
+            v-model="model"
+            searchable
+            creatable
+            :disabled="busy || !!messages.length"
+            :loading="loadingModels"
+            :aria-label="tr('模型 ID', 'Model ID')"
+            :placeholder="tr('选择或输入模型 ID', 'Select or enter model ID')"
+            :options="models.map((value) => ({ value, label: value }))"
+          />
         </div>
         <small v-if="messages.length" class="ml-auto text-neutral-500">{{
           tr('新对话可切换密钥和模型', 'Start a new chat to switch keys or models')
         }}</small>
-        <button class="new" :disabled="busy" @click="startOver">＋ {{ tr('新对话', 'New chat') }}</button>
+        <button v-if="messages.length" class="new" :disabled="busy" @click="startOver">
+          ＋ {{ tr('新对话', 'New chat') }}
+        </button>
       </header>
       <div ref="feed" class="feed">
         <div v-if="!messages.length" class="welcome">
           <img :src="logo" alt="" />
-          <h1>{{ tr('今天想聊些什么？', 'How can I help?') }}</h1>
+          <h1>{{ model }}</h1>
           <p v-if="!fetching && !keys.length && !error">
             {{ tr('开始前，请先创建可用的 API 密钥。', 'Create an API key to get started.') }}
             <router-link to="/keys">{{ tr('创建密钥', 'Create key') }} ↗</router-link>
@@ -265,15 +264,20 @@ onBeforeUnmount(() => {
           )
         }}</small>
       </div>
-    </section></AppLayout
+    </section></BaseDialog
   >
 </template>
 <style scoped>
 .studio {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 126px);
-  min-height: 520px;
+  height: min(620px, 70dvh);
+  min-height: 350px;
+  --ink: #18181b;
+  --edge: #8884;
+  --frame: #8881;
+  --sheet: white;
+  --muted: #888;
   color: var(--ink);
   font-size: 14px;
 }
@@ -293,8 +297,6 @@ header,
 header {
   flex-wrap: wrap;
 }
-select,
-input,
 .new,
 .suggestions button {
   border: 1px solid var(--edge);
@@ -303,9 +305,6 @@ input,
   border-radius: 10px;
   font-size: 13px;
   max-width: 240px;
-}
-input {
-  width: 230px;
 }
 .new {
   font-weight: 550;
@@ -445,7 +444,7 @@ button:disabled {
 }
 @media (max-width: 700px) {
   .studio {
-    height: calc(100dvh - 96px);
+    height: 68dvh;
   }
   .selectors {
     width: 100%;
@@ -471,5 +470,29 @@ button:disabled {
   .compose small {
     font-size: 11px;
   }
+}
+.dark .studio {
+  --ink: white;
+  --sheet: #191b21;
+}
+.selectors {
+  flex: 1;
+  min-width: 0;
+}
+.selectors > * {
+  min-width: 0;
+  flex: 1;
+}
+.welcome h1 {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.welcome img {
+  width: 38px;
+  height: 38px;
+}
+.studio .new {
+  border-radius: 8px;
+  font-size: 12px;
 }
 </style>

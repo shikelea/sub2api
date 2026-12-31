@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import Select from '@/components/common/Select.vue'
+import { computed, ref, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { getModelsByPlatform } from '@/composables/useModelWhitelist'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
@@ -16,6 +17,8 @@ const { tr, app, auth, docs } = usePortal()
 const { copyToClipboard } = useClipboard()
 const { enabled, rows, loading, failed, refresh, label } = useModelHealth()
 const route = useRoute()
+const trial = ref('')
+const ModelPlayground = defineAsyncComponent(() => import('./ModelPlayground.vue'))
 const vendors: Record<string, string> = {
   openai: 'OpenAI',
   anthropic: 'Anthropic',
@@ -170,6 +173,7 @@ const mediaName = (key: string) =>
   )[key] || key
 </script>
 <template>
+  <ModelPlayground v-if="trial && auth.isAuthenticated" :initial-model="trial" @close="trial = ''" />
   <ModelDetail
     v-if="reference && current"
     :groups="[]"
@@ -218,12 +222,19 @@ const mediaName = (key: string) =>
           />{{ vendors[p] || p }}<small>{{ items.filter((x) => x.platform === p).length }}</small></label
         >
       </details>
-      <select v-if="groups.length" v-model="group" :aria-label="tr('计费分组', 'Group')">
-        <option value="">{{ tr('全部分组', 'All groups') }}</option>
-        <option v-for="g in groups" :key="g.id" :value="String(g.id)">
-          {{ g.name }} · ×{{ g.user_rate_multiplier ?? g.rate_multiplier }}
-        </option>
-      </select>
+      <Select
+        v-if="groups.length"
+        class="max-w-[230px]"
+        v-model="group"
+        :aria-label="tr('计费分组', 'Group')"
+        :options="[
+          { value: '', label: tr('全部分组', 'All groups') },
+          ...groups.map((g) => ({
+            value: String(g.id),
+            label: g.name + ' · ×' + (g.user_rate_multiplier ?? g.rate_multiplier),
+          })),
+        ]"
+      />
     </aside>
     <section class="min-w-0">
       <header class="line">
@@ -236,12 +247,16 @@ const mediaName = (key: string) =>
           v-model="search"
           :aria-label="tr('搜索模型', 'Search models')"
           :placeholder="tr('搜索模型名称或 ID', 'Search models')"
-        /><select v-model="sort" :aria-label="tr('排序', 'Sort')">
-          <option value="default">{{ tr('默认排序', 'Default sort') }}</option>
-          <option value="input">{{ tr('输入价格升序', 'Input price') }}</option>
-          <option value="context">{{ tr('最大输入降序', 'Input limit') }}</option>
-          <option v-if="!reference" value="rate">{{ tr('倍率升序', 'Multiplier') }}</option></select
-        ><button v-if="!reference" @click="$emit('table')">{{ tr('分组价目表', 'Group pricing') }}</button
+        /><Select
+          v-model="sort"
+          :aria-label="tr('排序', 'Sort')"
+          :options="[
+            { value: 'default', label: tr('默认排序', 'Default sort') },
+            { value: 'input', label: tr('输入价格升序', 'Input price') },
+            { value: 'context', label: tr('最大输入降序', 'Input limit') },
+            ...(reference ? [] : [{ value: 'rate', label: tr('倍率升序', 'Multiplier') }]),
+          ]"
+        /><button v-if="!reference" @click="$emit('table')">{{ tr('分组价目表', 'Group pricing') }}</button
         ><button class="black" @click="compare = true">
           ⇄ {{ tr('对比', 'Compare') }} {{ selected.length || '' }}
         </button>
@@ -397,7 +412,12 @@ const mediaName = (key: string) =>
             </div>
           </div>
           <footer class="line">
-            <router-link :to="{path:'/chat',query:{model:m.name}}">{{ tr('对话', 'Chat') }}</router-link
+            <button v-if="auth.isAuthenticated" @click="trial = m.name">
+              {{ tr('试用模型', 'Try model') }}</button
+            ><router-link
+              v-else
+              :to="{ path: '/login', query: { redirect: '/market?model=' + encodeURIComponent(m.name) } }"
+              >{{ tr('登录试用', 'Sign in to try') }}</router-link
             ><router-link :to="{ path: '/market', query: { model: m.name } }"
               >{{ tr('渠道与价格', 'Details') }} ↗</router-link
             >
@@ -550,7 +570,7 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 details button,
-select,
+footer button,
 header button,
 input[type='search'],
 footer a {
@@ -569,9 +589,7 @@ footer a:last-child {
   background: var(--ink);
   color: var(--paper);
 }
-select {
-  max-width: 100%;
-}
+
 input[type='search'] {
   flex: 1 1 170px;
   max-width: 320px;
@@ -710,6 +728,7 @@ nav button[aria-pressed='true'] {
 }
 .copy,
 .check,
+footer button,
 footer a {
   position: relative;
 }
@@ -789,6 +808,7 @@ footer {
   justify-content: flex-end;
   margin-top: auto;
 }
+footer button,
 footer a {
   font-size: 12px;
   padding: 6px 11px;
@@ -839,7 +859,6 @@ th {
   h1 {
     width: 100%;
   }
-  select,
   input[type='search'],
   header button {
     font-size: 12px;

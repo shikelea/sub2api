@@ -186,7 +186,7 @@ describe('KeyUsageView daily detail', () => {
       global: {
         stubs: {
           RouterLink: { template: '<a><slot /></a>' },
-          LocaleSwitcher: true,
+          PortalNav: true, PortalFooter: true,
           Icon: true,
         },
       },
@@ -217,7 +217,7 @@ describe('KeyUsageView daily detail', () => {
       global: {
         stubs: {
           RouterLink: { template: '<a><slot /></a>' },
-          LocaleSwitcher: true,
+          PortalNav: true, PortalFooter: true,
           Icon: true,
         },
       },
@@ -261,7 +261,7 @@ describe('KeyUsageView daily detail', () => {
       global: {
         stubs: {
           RouterLink: { template: '<a><slot /></a>' },
-          LocaleSwitcher: true,
+          PortalNav: true, PortalFooter: true,
           Icon: true,
         },
       },
@@ -315,7 +315,7 @@ describe('KeyUsageView subscription feature flag', () => {
       global: {
         stubs: {
           RouterLink: { template: '<a><slot /></a>' },
-          LocaleSwitcher: true,
+          PortalNav: true, PortalFooter: true,
           Icon: true,
         },
       },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Select from '@/components/common/Select.vue'
 import { computed, ref, watch } from 'vue'
 import { usePortal } from './portal'
 import { getAvailable, type UserAvailableChannel } from '@/api/channels'
@@ -56,12 +57,16 @@ const detail = computed(() => props.groups.find((g) => g.id === selected.value))
   <section id="offers">
     <div class="heading">
       <h2>{{ tr('渠道与分组报价', 'Channels and rates') }}</h2>
-      <select v-model="sort" :aria-label="tr('排序', 'Sort')">
-        <option value="rate">{{ tr('倍率从低到高', 'Lowest multiplier') }}</option>
-        <option value="input">{{ tr('输入价最低', 'Lowest input') }}</option>
-        <option value="output">{{ tr('输出价最低', 'Lowest output') }}</option>
-        <option value="estimate">{{ tr('预估成本最低', 'Lowest estimate') }}</option>
-      </select>
+      <Select
+        v-model="sort"
+        :aria-label="tr('排序', 'Sort')"
+        :options="[
+          { value: 'rate', label: tr('倍率从低到高', 'Lowest multiplier') },
+          { value: 'input', label: tr('输入价最低', 'Lowest input') },
+          { value: 'output', label: tr('输出价最低', 'Lowest output') },
+          { value: 'estimate', label: tr('预估成本最低', 'Lowest estimate') },
+        ]"
+      />
     </div>
     <div class="calc">
       <b>{{ tr('费用试算', 'Cost estimate') }}</b
@@ -162,8 +167,7 @@ h2 {
   font-size: 19px;
   font-weight: 600;
 }
-input,
-select {
+input {
   padding: 7px 10px;
   background: var(--paper);
   border: 1px solid #8899aa36;
