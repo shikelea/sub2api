@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { usePortal } from './portal'
-import { useModelHealth, tone } from './modelHealth'
+import { watch, ref, computed } from 'vue'
+import HealthHistory from './HealthHistory.vue'
+import { useModelHealth, tone, type HealthRow } from './modelHealth'
 import type { MonitorRange } from '@/api/channelMonitorV2'
 const props = defineProps<{ name: string }>()
 const { auth, tr } = usePortal()
 const { enabled, v2, range, rows, failed, loading, refresh, label } = useModelHealth(() => props.name)
+const emit = defineEmits<{ health: [rows: HealthRow[]] }>()
+watch(rows, (value) => emit('health', value), { immediate: true })
+const index = ref(0)
+const sampled = computed(() => rows.value.filter((r) => r.points.length > 1))
+watch(rows, () => {
+  index.value = 0
+})
 const ranges: MonitorRange[] = ['90m', '24h', '7d', '30d']
 const ms = (n: number | null) => (n == null ? '—' : Math.round(n) + ' ms')
 </script>
@@ -80,6 +89,17 @@ const ms = (n: number | null) => (n == null ? '—' : Math.round(n) + ' ms')
           >
         </div>
         <span v-else class="history opacity-60">{{ tr('暂无历史采样', 'No history') }}</span>
+      </div>
+      <div v-if="sampled.length" class="my-5">
+        <select
+          v-if="sampled.length > 1"
+          v-model="index"
+          class="mb-4 rounded-lg border bg-transparent px-3 py-2"
+          :aria-label="tr('监测渠道', 'Channel')"
+        >
+          <option v-for="(r, i) in sampled" :key="i" :value="i">{{ r.name }}</option>
+        </select>
+        <HealthHistory v-if="sampled[index]" :row="sampled[index]" :v2="v2" />
       </div>
       <p class="mt-4 text-xs opacity-60">
         {{

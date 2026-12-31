@@ -4,13 +4,14 @@ import { getMatrix, getModels, type MonitorRange, type MonitorMatrixRow } from '
 import { usePortal } from './portal'
 
 export interface HealthRow {
+  groupId?: number
   name: string
   platform: string
   model: string
   state: string
   latency: number | null
   percent: number | null
-  points: { time: string; state: string; latency: number | null }[]
+  points: { time: string; state: string; latency: number | null; duration?:number|null; cache?:number|null; success?:number|null }[]
 }
 export function monitorRows(items: UserMonitorView[]): HealthRow[] {
   return items.flatMap((item) => {
@@ -44,6 +45,7 @@ export function monitorRows(items: UserMonitorView[]): HealthRow[] {
 export function matrixRows(items: MonitorMatrixRow[]): HealthRow[] {
   return items.map((r) => ({
     name: r.group_name || (r.group_id ? '#' + r.group_id : r.platform),
+    groupId: r.group_id,
     model: r.model || '',
     platform: r.platform,
     state: r.health.overall,
@@ -53,6 +55,9 @@ export function matrixRows(items: MonitorMatrixRow[]): HealthRow[] {
       time: b.bucket_start,
       state: b.health.overall,
       latency: b.metrics.ttft?.p50_ms ?? null,
+      duration:b.metrics.duration?.p50_ms??null,
+      cache:b.metrics.cache_rate_denominator>0?b.metrics.cache_rate*100:null,
+      success:b.metrics.request_count>0?100*b.metrics.success_requests/b.metrics.request_count:null,
     })),
   }))
 }
