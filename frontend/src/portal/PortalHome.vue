@@ -6,19 +6,18 @@ import HomeSections from './HomeSections.vue'
 import PortalNav from './PortalNav.vue'
 import GlassArt from './GlassArt.vue'
 import { usePortal } from './portal'
-const { tr, settings, base, docs, market } = usePortal()
+const { tr, settings, base, docs } = usePortal()
 const { copied, copyToClipboard } = useClipboard()
 const notice = ref(true)
 const deck = ref<HTMLElement>()
 const cards = computed(() => [
+  { name: tr('探索模型市场', 'Browse models'), url: '/market', art: 'orbit', tag: 'MODELS' },
   { name: tr('创建 API 密钥', 'Create API keys'), url: '/keys', art: 'ice', tag: 'API KEY' },
   { name: tr('发起第一次调用', 'Your first request'), url: docs.value, art: 'code', tag: 'QUICKSTART' },
   { name: tr('查看用量趋势', 'Usage analytics'), url: '/dashboard', art: 'wave', tag: 'INSIGHTS' },
   { name: tr('充值与订阅', 'Plans and billing'), url: '/pricing', art: 'orbit', tag: 'BILLING' },
   { name: tr('查询密钥用量', 'Key usage'), url: '/key-usage', art: 'bars', tag: 'USAGE' },
-  ...(market.value
-    ? [{ name: tr('探索模型市场', 'Browse models'), url: '/model-plaza', art: 'ice', tag: 'MODELS' }]
-    : []),
+
 ])
 function scrollDeck(dir: number) {
   const el = deck.value

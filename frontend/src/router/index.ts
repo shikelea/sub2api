@@ -188,6 +188,12 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/market',
+    name: 'ModelMarket',
+    component: () => import('@/views/ModelPlazaView.vue'),
+    meta: { requiresAuth: false, title: 'Model market', titleKey: 'nav.modelPlaza' }
+  },
+  {
     path: '/model-plaza',
     name: 'ModelPlaza',
     component: () => import('@/views/ModelPlazaView.vue'),
@@ -866,7 +872,7 @@ router.beforeEach(async (to, _from, next) => {
       return
     }
     // Model Plaza:公开路由但受「启用开关 + 可选强制登录」双重控制(后端同口径 fail-closed)
-    if (to.path === '/model-plaza') {
+    if (to.path === '/model-plaza' || to.path === '/market') {
       if (!appStore.publicSettingsLoaded) {
         try {
           await appStore.fetchPublicSettings()
@@ -876,7 +882,7 @@ router.beforeEach(async (to, _from, next) => {
       }
       const plazaSettings = appStore.cachedPublicSettings
       // 仅在设置成功加载且明确为 false 时拦截(瞬时加载失败视为未知,由后端 404 兜底)
-      if (appStore.publicSettingsLoaded && plazaSettings?.model_plaza_enabled === false) {
+      if (to.path === '/model-plaza' && appStore.publicSettingsLoaded && plazaSettings?.model_plaza_enabled === false) {
         next(
           authStore.isAuthenticated
             ? authStore.isAdmin

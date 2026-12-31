@@ -32,7 +32,7 @@
     <!-- Navigation -->
     <nav ref="sidebarNavRef" class="sidebar-nav scrollbar-hide">
       <!-- Admin View: Admin menu first, then personal menu -->
-      <template v-if="isAdmin">
+      <template v-if="showAdminMenu">
         <!-- Admin Section -->
         <div class="sidebar-section">
           <template v-for="item in adminNavItems" :key="item.path">
@@ -128,9 +128,10 @@
 
       <!-- Regular User View -->
       <template v-else-if="!appStore.backendModeEnabled">
-        <div class="sidebar-section">
+        <div v-for="section in userSections" :key="section.title" class="sidebar-section">
+          <div v-if="!sidebarCollapsed" class="px-3 pb-2 pt-4 text-xs text-gray-500 dark:text-gray-400">{{ section.title }}</div>
           <router-link
-            v-for="item in userNavItems"
+            v-for="item in section.items"
             :key="item.path"
             :to="item.path"
             class="sidebar-link mb-1"
@@ -252,7 +253,10 @@ const isAdmin = computed(() => authStore.isAdmin)
 const sidebarNavRef = ref<HTMLElement | null>(null)
 const isDark = ref(document.documentElement.classList.contains('dark'))
 
-const homePath = computed(() => (isAdmin.value ? '/admin/dashboard' : '/dashboard'))
+const showAdminMenu = computed(() => isAdmin.value && (
+  authStore.isSimpleMode || appStore.backendModeEnabled || route.path?.startsWith('/admin')
+))
+const homePath = computed(() => (showAdminMenu.value ? '/admin/dashboard' : '/dashboard'))
 
 // Per-group expand/collapse overrides. A group with no entry follows the
 // automatic behavior (expanded while the active route is one of its children);
@@ -736,6 +740,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     items.push({ path: '/dashboard', label: t('nav.dashboard'), icon: DashboardIcon })
   }
   items.push(
+    ...(!appStore.backendModeEnabled ? [{ path: '/market', label: t('nav.modelPlaza'), icon: ChannelIcon }] : []),
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon },
     { path: '/batch-image', label: t('nav.batchImage'), icon: BatchImageIcon, hideInSimpleMode: true, featureFlag: flagBatchImageAccess },
     { path: '/usage', label: t('nav.usage'), icon: ChartIcon, hideInSimpleMode: true },
@@ -764,11 +769,22 @@ function finalizeNav(items: NavItem[]): NavItem[] {
 }
 
 // User navigation items (for regular users)
-const userNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(true)))
+const userSections = computed(() => {
+  const items = finalizeNav(buildSelfNavItems(true))
+  if (isAdmin.value) items.unshift({ path: '/admin/dashboard', label: t('nav.manageConsole'), icon: DashboardIcon })
+  const split = items.findIndex(item => ['/subscriptions', '/purchase', '/orders', '/redeem', '/affiliate', '/profile'].includes(item.path))
+  return [
+    { title: t('nav.developerTools'), items: items.slice(0, split) },
+    { title: t('nav.billingAccount'), items: items.slice(split) },
+  ]
+})
 
-// Personal navigation items (for admin's "My Account" section, without Dashboard).
+// Personal navigation items in the admin menu.
 // In simple mode the channel links move into the single admin menu.
-const personalNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(false)))
+const personalNavItems = computed((): NavItem[] => finalizeNav([
+  ...(!appStore.backendModeEnabled ? [{ path: '/dashboard', label: t('nav.personalConsole'), icon: DashboardIcon }] : []),
+  ...buildSelfNavItems(false),
+]))
 
 // Custom menu items filtered by visibility
 const customMenuItemsForUser = computed(() => {
@@ -977,7 +993,7 @@ onMounted(() => {
     adminSettingsStore.fetch()
   }
   // Restore sidebar scroll position after route change re-mounts the component
-  if (appStore.sidebarScrollTop > 0 && sidebarNavRef.value) {
+  if (appStore.sidebarScrollTop > 0 && sidebarNavRef.value && (!isAdmin.value || showAdminMenu.value)) {
     void nextTick(() => {
       if (sidebarNavRef.value) {
         sidebarNavRef.value.scrollTop = appStore.sidebarScrollTop

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import PortalNav from './PortalNav.vue'
 import { usePortal } from './portal'
 import { useClipboard } from '@/composables/useClipboard'
-const { tr, base, market, docs } = usePortal()
+const { tr, base, docs } = usePortal()
 const { copyToClipboard } = useClipboard()
 const lang = ref('cURL')
 function sample(index: number, curl: string) {
@@ -95,7 +95,7 @@ const examples = computed(() => [
           </p>
           <p v-else>
             {{ tr('返回的模型取决于密钥所属分组。', 'Available models depend on the key group.') }}
-            <router-link v-if="market" to="/model-plaza"
+            <router-link to="/market"
               >{{ tr('查看模型市场', 'Browse models') }} ↗</router-link
             >
           </p>

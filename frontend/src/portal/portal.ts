@@ -17,7 +17,7 @@ export function usePortal() {
       settings.value?.model_plaza_enabled &&
       (auth.isAuthenticated || !settings.value.model_plaza_require_auth),
   )
-  const consolePath = computed(() => (auth.isAdmin ? '/admin/dashboard' : '/dashboard'))
+  const consolePath = computed(() => (auth.isAdmin && (auth.isSimpleMode || app.backendModeEnabled) ? '/admin/dashboard' : '/dashboard'))
   const endpoint = computed(() => {
     try {
       const url = new URL(settings.value?.api_base_url || location.origin, location.origin)

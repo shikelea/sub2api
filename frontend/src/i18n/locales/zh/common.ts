@@ -163,6 +163,13 @@ export default {
 
   // Navigation
   nav: {
+    personalConsole: '个人控制台',
+    manageConsole: '管理后台',
+    usageCharts: '用量分析',
+    noMatchingPlan: '暂无符合条件的订阅',
+    allPlans: '全部',
+    developerTools: '开发服务',
+    billingAccount: '账户与费用',
     dashboard: '仪表盘',
     announcements: '公告',
     apiKeys: 'API 密钥',
@@ -179,7 +186,7 @@ export default {
     groups: '分组管理',
     channels: '渠道管理',
     availableChannels: '可用渠道',
-    modelPlaza: '模型广场',
+    modelPlaza: '模型市场',
     subscriptions: '订阅管理',
     accounts: '账号管理',
     plugins: '插件管理',

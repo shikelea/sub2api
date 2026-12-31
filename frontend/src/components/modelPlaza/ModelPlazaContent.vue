@@ -1,5 +1,9 @@
 <template>
   <ModelDetail v-if="model && response && !loading && !error" :name="model" :groups="response.groups" />
+  <MarketCards v-else-if="response && !loading && !error && view === 'cards'" :groups="response.groups" @table="view = 'table'">
+    <div v-if="descriptionHtml" class="plaza-description mb-5 text-sm" v-html="descriptionHtml"></div>
+    <p v-if="!isAuthenticated" class="mb-4 text-xs text-gray-500">{{ t('modelPlaza.anonymousHint') }}</p>
+  </MarketCards>
   <div v-else class="space-y-5">
     <!-- 页头(独立形态下展示标题;后台形态 AppHeader 已有页面标题) -->
     <div v-if="!embedded">
@@ -64,8 +68,7 @@
               {{ mode === 'cards' ? tr('模型卡片', 'Cards') : tr('分组价目表', 'Pricing table') }}
             </button>
           </div>
-          <MarketCards v-if="view === 'cards'" :groups="filteredGroups" />
-          <template v-else
+          <template v-if="view === 'table'"
             ><PlazaGroupSection v-for="g in filteredGroups" :key="g.id" :group="g"
           /></template>
         </div>
@@ -107,7 +110,7 @@ const { t } = useI18n()
 const { tr } = usePortal()
 const route = useRoute()
 const model = computed(() => (typeof route.query.model === 'string' ? route.query.model : ''))
-const view = ref(props.embedded ? 'table' : 'cards')
+const view = ref('cards')
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 

@@ -163,6 +163,13 @@ export default {
 
   // Navigation
   nav: {
+    personalConsole: 'Personal console',
+    manageConsole: 'Admin',
+    usageCharts: 'Usage analysis',
+    noMatchingPlan: 'No matching subscriptions',
+    allPlans: 'All',
+    developerTools: 'Developer tools',
+    billingAccount: 'Account & billing',
     dashboard: 'Dashboard',
     announcements: 'Announcements',
     apiKeys: 'API Keys',
@@ -179,7 +186,7 @@ export default {
     groups: 'Groups',
     channels: 'Channels',
     availableChannels: 'Available Channels',
-    modelPlaza: 'Model Plaza',
+    modelPlaza: 'Model market',
     subscriptions: 'Subscriptions',
     accounts: 'Accounts',
     plugins: 'Plugins',

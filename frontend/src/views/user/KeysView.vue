@@ -48,6 +48,7 @@
       </template>
 
       <template #actions>
+        <KeyGuide @create="showCreateModal = true" />
         <div class="flex justify-end gap-3">
           <button
             @click="loadApiKeys"
@@ -1201,6 +1202,7 @@
 </template>
 
 <script setup lang="ts">
+import KeyGuide from '@/portal/KeyGuide.vue'
 	import { ref, reactive, computed, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
 	import { useI18n } from 'vue-i18n'
 	import { useAppStore } from '@/stores/app'

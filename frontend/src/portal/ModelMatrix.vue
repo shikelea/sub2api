@@ -16,7 +16,7 @@ onMounted(async () => {
   <section v-if="groups.length" class="matrix">
     <h2>
       {{ tr('可用模型分组', 'Available model groups')
-      }}<router-link to="/model-plaza">{{ tr('全部模型', 'All models') }} →</router-link>
+      }}<router-link to="/market">{{ tr('全部模型', 'All models') }} →</router-link>
     </h2>
     <div>
       <article v-for="group in groups" :key="group.id">
@@ -24,7 +24,7 @@ onMounted(async () => {
         ><router-link
           v-for="model in group.models.slice(0, 4)"
           :key="model.name"
-          :to="{ path: '/model-plaza', query: { model: model.name } }"
+          :to="{ path: '/market', query: { model: model.name } }"
           >{{ model.name }} ↗</router-link
         >
       </article>

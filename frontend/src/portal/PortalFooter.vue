@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { usePortal } from './portal'
-const { app, settings, logo, tr, market, docs, consolePath } = usePortal()
+const { app, settings, logo, tr, docs, consolePath } = usePortal()
 </script>
 <template>
   <footer class="foot">
@@ -12,7 +12,7 @@ const { app, settings, logo, tr, market, docs, consolePath } = usePortal()
       </section>
       <section>
         <b>{{ tr('快速入口', 'Explore') }}</b
-        ><router-link v-if="market" to="/model-plaza">{{ tr('模型市场', 'Models') }}</router-link
+        ><router-link to="/market">{{ tr('模型市场', 'Models') }}</router-link
         ><router-link to="/pricing">{{ tr('充值与订阅', 'Billing') }}</router-link
         ><a :href="docs">{{ tr('开发者文档', 'Docs') }}</a>
       </section>

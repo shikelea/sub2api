@@ -2,8 +2,17 @@
   <AppLayout>
     <div class="space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4 py-4">
-        <h2 class="text-2xl font-semibold">{{t('userSubscriptions.title')}}</h2>
+        <h2 class="mr-auto text-2xl font-semibold">{{t('userSubscriptions.title')}}</h2>
+        <router-link to="/keys" class="btn btn-secondary">{{ t('nav.apiKeys') }} ↗</router-link>
         <router-link v-if="appStore.cachedPublicSettings?.payment_enabled" class="rounded-lg bg-gray-900 px-5 py-2.5 text-sm text-white dark:bg-blue-600" to="/purchase?tab=subscription">{{ t('nav.buySubscription') }} →</router-link>
+      </div>
+      <div v-if="subscriptions.length" class="flex flex-wrap gap-2">
+        <button v-for="status in statuses" :key="status" :aria-pressed="currentStatus === status"
+          class="rounded-lg px-4 py-2 text-sm" :class="currentStatus === status ? 'bg-gray-900 text-white dark:bg-blue-600' : 'bg-gray-50 dark:bg-dark-700'"
+          @click="currentStatus = status">
+          {{ status === 'all' ? t('nav.allPlans') : t('userSubscriptions.status.' + status) }}
+          <span class="ml-1 opacity-70">{{ filterPlans(status).length }}</span>
+        </button>
       </div>
       <!-- Loading State -->
       <div v-if="loading" class="flex justify-center py-12">
@@ -27,10 +36,11 @@
         </p>
       </div>
 
+      <div v-else-if="!visiblePlans.length" class="card p-12 text-center text-gray-500">{{ t('nav.noMatchingPlan') }}</div>
       <!-- Subscriptions Grid -->
       <div v-else class="grid gap-6 lg:grid-cols-2">
         <div
-          v-for="subscription in subscriptions"
+          v-for="subscription in visiblePlans"
           :key="subscription.id"
           class="overflow-hidden rounded-2xl border bg-white dark:bg-dark-800"
           :class="platformBorderClass(subscription.group?.platform || '')"
@@ -252,7 +262,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
@@ -285,6 +295,13 @@ const router = useRouter()
 const appStore = useAppStore()
 
 const subscriptions = ref<UserSubscription[]>([])
+const statuses = ['all', 'active', 'expired', 'suspended', 'revoked'] as const
+type PlanStatus = typeof statuses[number]
+const currentStatus = ref<PlanStatus>('all')
+function filterPlans(status: PlanStatus) {
+  return subscriptions.value.filter(plan => status === 'all' || plan.status === status)
+}
+const visiblePlans = computed(() => filterPlans(currentStatus.value))
 const loading = ref(true)
 
 function subscriptionHasPeakRate(subscription: UserSubscription): boolean {

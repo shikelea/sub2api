@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import Icon from '@/components/icons/Icon.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { usePortal } from './portal'
-const { tr, app, auth, logo, market, consolePath, docs } = usePortal()
+const { tr, app, auth, logo, consolePath, docs } = usePortal()
 const dark = ref(document.documentElement.classList.contains('dark'))
 function toggle() {
   dark.value = document.documentElement.classList.toggle('dark')
@@ -18,11 +18,12 @@ function toggle() {
     >
     <nav>
       <router-link to="/home">{{ tr('首页', 'Home') }}</router-link>
-      <router-link v-if="market" to="/model-plaza">{{ tr('模型市场', 'Models') }}</router-link>
+      <router-link to="/market">{{ tr('模型市场', 'Models') }}</router-link>
       <router-link to="/pricing">{{ tr('充值与订阅', 'Pricing') }}</router-link>
       <a :href="docs" :class="{ 'router-link-active': $route.path === '/docs/intro' }">{{
         tr('开发者文档', 'Docs')
       }}</a>
+      <router-link class="mobile-console" :to="consolePath">{{ tr('控制台', 'Console') }}</router-link>
     </nav>
     <div class="tools">
       <button :aria-label="tr('切换主题', 'Switch theme')" @click="toggle">
@@ -170,7 +171,9 @@ nav .router-link-active {
     padding: 5px;
   }
 }
+.mobile-console { display: none; }
 @media (max-width: 460px) {
+  .mobile-console { display: inline; }
   .desk {
     display: none;
   }

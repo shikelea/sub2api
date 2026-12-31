@@ -26,6 +26,11 @@
         <router-link v-if="!route.path?.startsWith('/admin') && !appStore.backendModeEnabled" to="/home" class="hidden rounded-md p-2 hover:bg-gray-100 dark:hover:bg-dark-700 sm:block" :aria-label="appStore.siteName">
           <Icon name="home" size="sm" />
         </router-link>
+        <router-link v-if="authStore.isAdmin && !authStore.isSimpleMode && !appStore.backendModeEnabled"
+          :to="route.path?.startsWith('/admin') ? '/dashboard' : '/admin/dashboard'"
+          class="hidden rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-100 dark:border-dark-600 dark:hover:bg-dark-700 md:block">
+          {{ route.path?.startsWith('/admin') ? t('nav.personalConsole') : t('nav.manageConsole') }} ↗
+        </router-link>
         <!-- Announcement Bell -->
         <AnnouncementBell v-if="user" />
 
@@ -43,8 +48,8 @@
 
         <!-- Model Plaza Entry (icon only below sm) -->
         <router-link
-          v-if="user && modelPlazaEnabled"
-          :to="{ path: '/model-plaza', query: { embedded: '1' } }"
+          v-if="user && !appStore.backendModeEnabled"
+          to="/market"
           :title="t('nav.modelPlaza')"
           :aria-label="t('nav.modelPlaza')"
           class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white"
@@ -282,7 +287,7 @@ const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const contactInfo = computed(() => appStore.contactInfo)
 const docUrl = computed(() => sanitizeUrl(appStore.docUrl) || '/docs/intro')
-const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
+
 const avatarUrl = computed(() => user.value?.avatar_url?.trim() || '')
 const availableBalance = computed(() => Number(user.value?.balance || 0))
 const frozenBalance = computed(() => Number(user.value?.frozen_balance || 0))
