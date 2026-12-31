@@ -1,8 +1,7 @@
 import { sanitizeUrl } from '@/utils/url'
 
 export function brandName(name?: string | null): string {
-  const value = name?.trim()
-  return !value || /^sub2api$/i.test(value) ? 'Forma' : value
+  return name?.trim() || ''
 }
 
 export function updateFavicon(logoUrl: string): void {
@@ -11,6 +10,7 @@ export function updateFavicon(logoUrl: string): void {
     allowDataUrl: true,
   })
   if (!sanitizedLogoUrl) {
+    document.querySelector('link[data-site-favicon]')?.remove()
     return
   }
 
@@ -21,6 +21,7 @@ export function updateFavicon(logoUrl: string): void {
     document.head.appendChild(link)
   }
 
-  link.type = sanitizedLogoUrl.endsWith('.svg') ? 'image/svg+xml' : 'image/x-icon'
+  link.dataset.siteFavicon = 'true'
+  link.removeAttribute('type')
   link.href = sanitizedLogoUrl
 }

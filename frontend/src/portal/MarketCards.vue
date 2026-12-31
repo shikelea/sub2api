@@ -1,221 +1,108 @@
 <script setup lang="ts">
 import Select from '@/components/common/Select.vue'
-import { computed, ref, defineAsyncComponent } from 'vue'
-import { useRoute } from 'vue-router'
-import { getModelsByPlatform } from '@/composables/useModelWhitelist'
+import { computed, ref, defineAsyncComponent, watch } from 'vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
-import ModelDetail from './ModelDetail.vue'
 import { usePortal } from './portal'
 import { useModelHealth, tone } from './modelHealth'
-import { summary, capability, size, usd } from './marketData'
+import { summary, categoryNames, usd } from './marketData'
 import { useClipboard } from '@/composables/useClipboard'
-const props = defineProps<{ groups: ModelPlazaGroup[]; reference?: boolean }>()
+const props = defineProps<{ groups: ModelPlazaGroup[] }>()
 defineEmits<{ table: [] }>()
 const { tr, auth } = usePortal()
 const { copyToClipboard } = useClipboard()
 const { enabled, rows, loading, failed, refresh, label } = useModelHealth()
-const route = useRoute()
 const trial = ref('')
 const ModelPlayground = defineAsyncComponent(() => import('./ModelPlayground.vue'))
-const vendors: Record<string, string> = {
-  openai: 'OpenAI',
-  anthropic: 'Anthropic',
-  gemini: 'Google Gemini',
-  deepseek: 'DeepSeek',
-  qwen: 'Qwen',
-  kimi: 'Kimi',
-  zhipu: 'GLM',
-  grok: 'xAI',
-  mistral: 'Mistral',
-  meta: 'Meta',
-}
-const catalog = Object.keys(vendors)
-  .flatMap((platform) =>
-    getModelsByPlatform(platform).map((name, position) => ({ name, platform, position })),
-  )
-  .sort((a, b) => a.position - b.position)
 const group = ref(''),
   search = ref(''),
   selectedVendors = ref<string[]>([]),
   limit = ref(24),
   sort = ref('default'),
-  context = ref(0),
   filter = ref('all'),
-  media = ref('')
+  categories = computed(() => categoryNames(tr))
 const items = computed(() => {
-  const map = new Map<string, { name: string; platform: string; groups: ModelPlazaGroup[] }>()
-  if (props.reference) {
-    for (const { model: name, platform } of rows.value) map.set(name, { name, platform, groups: [] })
-    for (const { name, platform } of catalog)
-      if (!map.has(name)) map.set(name, { name, platform, groups: [] })
-  } else
-    for (const g of props.groups)
-      for (const m of g.models) {
-        const item = map.get(m.name) ?? {
-          name: m.name,
-          platform: m.platform || g.platform,
-          groups: [] as ModelPlazaGroup[],
-        }
-        item.groups.push(g)
-        map.set(m.name, item)
+  const map = new Map<string, { name: string; platforms: Set<string>; groups: ModelPlazaGroup[] }>()
+  for (const g of props.groups)
+    for (const m of g.models) {
+      if (!m.name || (group.value && String(g.id) !== group.value)) continue
+      const item = map.get(m.name) ?? {
+        name: m.name,
+        platforms: new Set<string>(),
+        groups: [] as ModelPlazaGroup[],
       }
-  return [...map.values()]
-    .map((m) => {
-      const groups = group.value ? m.groups.filter((g) => String(g.id) === group.value) : m.groups
-      const result = summary(m.name, groups)
-      const monitoring = rows.value.filter((r) => r.model === m.name)
-      const ranks = { bad: 3, warn: 2, good: 1, unknown: 0 }
-      const worst = monitoring.sort((a, b) => ranks[tone(b.state)] - ranks[tone(a.state)])[0]
-      return { ...m, groups, ...result, worst, monitors: monitoring.length }
-    })
-    .sort(
-      (a, b) =>
-        Number(!!b.worst) - Number(!!a.worst) || Number(!!b.meta.context) - Number(!!a.meta.context),
-    )
+      const platform = m.platform || g.platform
+      if (platform) item.platforms.add(platform)
+      if (!item.groups.includes(g)) item.groups.push(g)
+      map.set(m.name, item)
+    }
+  return [...map.values()].map((m) => {
+    const groups = m.groups
+    const result = summary(m.name, groups)
+    const monitoring = rows.value.filter((r) => r.model === m.name)
+    const ranks = { bad: 3, warn: 2, good: 1, unknown: 0 }
+    const worst = monitoring.sort((a, b) => ranks[tone(b.state)] - ranks[tone(a.state)])[0]
+    return {
+      ...m,
+      platform: [...m.platforms].join(' / '),
+      groups,
+      ...result,
+      worst,
+      monitors: monitoring.length,
+    }
+  })
 })
-const platforms = computed(() => [...new Set(items.value.map((m) => m.platform))])
-const modes = computed(() => [...new Set(items.value.flatMap((m) => m.meta.media ?? []))])
-const current = computed(() => items.value.find((m) => m.name === route.query.model))
+const platforms = computed(() => [...new Set(items.value.flatMap((m) => [...m.platforms]))])
 const tabs = computed(() => [
   { id: 'all', name: tr('全部模型', 'All models') },
-  ...(enabled.value ? [{ id: 'monitored', name: tr('已监测', 'Monitored') }] : []),
-  ...(props.reference
-    ? []
-    : [
-        { id: 'multi', name: tr('多分组', 'Multiple groups') },
-        { id: 'discount', name: tr('倍率低于 1', 'Below 1×') },
-      ]),
-  { id: 'reason', name: tr('推理', 'Reasoning') },
-  { id: 'vision', name: tr('视觉理解', 'Vision') },
-  { id: 'tools', name: tr('工具调用', 'Tools') },
+  ...Object.entries(categories.value)
+    .filter(([id]) => items.value.some((m) => m.categories.some((c) => c === id)))
+    .map(([id, name]) => ({ id, name })),
 ])
 type Item = (typeof items.value)[number]
 function matches(m: Item, id: string) {
-  switch (id) {
-    case 'multi':
-      return m.groups.length > 1
-    case 'discount':
-      return m.offers.some((o) => o.rate < 1)
-    case 'monitored':
-      return !!m.worst
-    case 'reason':
-      return m.meta.reason
-    case 'vision':
-      return m.meta.vision
-    case 'tools':
-      return m.meta.tools
-    default:
-      return true
-  }
+  return id === 'all' || m.categories.some((c) => c === id)
 }
 const results = computed(() => {
   const list = items.value.filter(
     (m) =>
       matches(m, filter.value) &&
-      (!selectedVendors.value.length || selectedVendors.value.includes(m.platform)) &&
-      (!media.value || m.meta.media?.includes(media.value)) &&
-      (!context.value || (m.meta.context ?? 0) >= context.value) &&
-      (!group.value || m.groups.some((g) => String(g.id) === group.value)) &&
+      (!selectedVendors.value.length || selectedVendors.value.some((v) => m.platforms.has(v))) &&
       m.name.toLowerCase().includes(search.value.trim().toLowerCase()),
   )
-  if (sort.value === 'context') list.sort((a, b) => (b.meta.context ?? 0) - (a.meta.context ?? 0))
   if (sort.value === 'input') list.sort((a, b) => (a.input ?? Infinity) - (b.input ?? Infinity))
   if (sort.value === 'rate')
     list.sort((a, b) => (a.offers[0]?.rate ?? Infinity) - (b.offers[0]?.rate ?? Infinity))
-  if (sort.value === 'default' && props.reference) {
-    const seen = new Map<string, number>()
-    return list
-      .map((item) => {
-        const count = seen.get(item.platform) ?? 0
-        seen.set(item.platform, count + 1)
-        return { item, count }
-      })
-      .sort(
-        (a, b) =>
-          Number(!!b.item.worst) - Number(!!a.item.worst) ||
-          Number(!!b.item.meta.context) - Number(!!a.item.meta.context) ||
-          a.count - b.count,
-      )
-      .map((entry) => entry.item)
-  }
   return list
+})
+watch(group, () => {
+  selectedVendors.value = []
+  filter.value = 'all'
 })
 function reset() {
   search.value = ''
   selectedVendors.value = []
   group.value = ''
-  media.value = ''
-  context.value = 0
   filter.value = 'all'
   limit.value = 24
   sort.value = 'default'
 }
-function display(name: string) {
-  return name
-    .replace(/^gpt-/, 'GPT-')
-    .replace(/^claude-/, 'Claude ')
-    .replace(/^gemini-/, 'Gemini ')
-    .replace(/^deepseek-/, 'DeepSeek ')
-}
-const mediaName = (key: string) =>
-  (
-    ({
-      text: tr('文本', 'Text'),
-      image: tr('图像', 'Image'),
-      audio: tr('音频', 'Audio'),
-      video: tr('视频', 'Video'),
-    }) as Record<string, string>
-  )[key] || key
 </script>
 <template>
   <ModelPlayground v-if="trial && auth.isAuthenticated" :initial-model="trial" @close="trial = ''" />
-  <ModelDetail
-    v-if="reference && current"
-    :groups="[]"
-    :name="current.name"
-    :platform="current.platform"
-    :suggestions="
-      items
-        .filter((x) => x.platform === current?.platform && x.name !== current?.name)
-        .slice(0, 6)
-        .map((x) => x.name)
-    "
-  />
-  <div v-else class="market">
+  <div class="market">
     <aside>
       <div class="line">
         <strong>{{ tr('筛选', 'Filters') }}</strong
         ><button @click="reset">{{ tr('重置', 'Reset') }}</button>
       </div>
-      <details v-if="modes.length" open>
-        <summary>{{ tr('输入模态', 'Input types') }}</summary>
-        <label v-for="key in modes" :key="key"
-          ><input type="checkbox" :checked="media === key" @change="media = media === key ? '' : key" />{{
-            mediaName(key)
-          }}</label
-        >
-      </details>
-      <details open>
-        <summary>{{ tr('最大输入', 'Input limit') }}</summary>
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="n in [64000, 128000, 256000, 1000000]"
-            :key="n"
-            :aria-pressed="context === n"
-            @click="context = context === n ? 0 : n"
-          >
-            ≥ {{ size(n) }}
-          </button>
-        </div>
-      </details>
       <details open>
         <summary>{{ tr('厂商', 'Providers') }}</summary>
         <label v-for="p in platforms" :key="p"
           ><input type="checkbox" v-model="selectedVendors" :value="p" /><PlatformIcon
             :platform="p"
             size="sm"
-          />{{ vendors[p] || p }}<small>{{ items.filter((x) => x.platform === p).length }}</small></label
+          />{{ p }}<small>{{ items.filter((x) => x.platforms.has(p)).length }}</small></label
         >
       </details>
       <Select
@@ -249,12 +136,11 @@ const mediaName = (key: string) =>
           :options="[
             { value: 'default', label: tr('默认排序', 'Default sort') },
             { value: 'input', label: tr('输入价格升序', 'Input price') },
-            { value: 'context', label: tr('最大输入降序', 'Input limit') },
-            ...(reference ? [] : [{ value: 'rate', label: tr('倍率升序', 'Multiplier') }]),
+            { value: 'rate', label: tr('倍率升序', 'Multiplier') },
           ]"
-        /><button v-if="!reference" @click="$emit('table')">{{ tr('分组价目表', 'Group pricing') }}</button>
+        /><button @click="$emit('table')">{{ tr('分组价目表', 'Group pricing') }}</button>
       </header>
-      <nav>
+      <nav :aria-label="tr('模型分类', 'Model category')">
         <button
           v-for="tab in tabs"
           :key="tab.id"
@@ -265,11 +151,11 @@ const mediaName = (key: string) =>
         </button>
       </nav>
       <slot />
-      <p v-if="!reference" class="hint">
+      <p class="hint">
         {{
           tr(
-            '各项起价分别取自可见分组，按标准时段倍率计算。阶梯及特殊计费见详情。',
-            'Minimum prices by column across visible groups. See details for tiered rates.',
+            '起价按可见分组的标准时段倍率计算，单位为美元。阶梯及特殊计费见详情。',
+            'Starting prices in USD across visible groups at standard rates. See details for tiered rates.',
           )
         }}
       </p>
@@ -277,24 +163,10 @@ const mediaName = (key: string) =>
       <div class="grid-list">
         <article v-for="m in results.slice(0, limit)" :key="m.name">
           <div class="line top">
-            <PlatformIcon
-              :platform="m.platform"
-              size="lg"
-              :style="{
-                color: (
-                  {
-                    anthropic: '#c26542',
-                    deepseek: '#416aff',
-                    gemini: '#3775ed',
-                    qwen: '#7853ee',
-                    zhipu: '#246deb',
-                  } as Record<string, string>
-                )[m.platform],
-              }"
-            />
+            <PlatformIcon v-if="m.platforms.size === 1" :platform="m.platform" size="lg" />
             <div class="min-w-0">
               <router-link class="title" :to="{ path: '/market', query: { model: m.name } }">{{
-                display(m.name)
+                m.name
               }}</router-link
               ><button class="copy" @click="copyToClipboard(m.name)">{{ m.name }} ⧉</button>
             </div>
@@ -302,33 +174,37 @@ const mediaName = (key: string) =>
           <p class="intro">
             {{
               m.groups.find((g) => g.description)?.description ||
-              capability(m.meta, tr) ||
               m.groups.map((g) => g.name).join(' · ') ||
-              vendors[m.platform] ||
               m.platform
             }}
           </p>
           <div class="facts">
             <div>
-              {{ tr('厂商', 'Vendor') }}<b>{{ vendors[m.platform] || m.platform }}</b>
+              {{ tr('厂商', 'Vendor') }}<b>{{ m.platform }}</b>
             </div>
             <div>
-              {{ tr('最大输入', 'Input limit') }}<b>{{ size(m.meta.context) }}</b>
+              {{ tr('分类', 'Category') }}<b>{{ m.categories.map((c) => categories[c]).join(' / ') }}</b>
+            </div>
+            <div v-if="m.unit != null" class="col-span-2">
+              {{ m.unitMode === 'image' ? tr('每张起价', 'From / image') : tr('每次起价', 'From / request')
+              }}<b>{{ usd(m.unit) }}</b>
+            </div>
+            <template v-else-if="m.input != null || m.output != null">
+              <div>
+                {{ tr('输入 / M', 'In / M') }}<b>{{ usd(m.input) }}</b>
+              </div>
+              <div>
+                {{ tr('输出 / M', 'Out / M') }}<b>{{ usd(m.output) }}</b>
+              </div></template
+            >
+            <div v-else class="col-span-2">
+              {{ tr('价格', 'Price') }}<b>{{ tr('查看分组报价', 'See group pricing') }}</b>
             </div>
             <div>
-              {{ tr('输入 / M', 'In / M') }}<b>{{ usd(m.input) }}</b>
-            </div>
-            <div>
-              {{ tr('输出 / M', 'Out / M') }}<b>{{ usd(m.output) }}</b>
-            </div>
-            <div v-if="!reference">
               {{ tr('分组', 'Groups') }}<b>{{ m.groups.length }}</b>
             </div>
-            <div v-if="!reference">
+            <div>
               {{ tr('倍率', 'Rate') }}<b>{{ m.rate }}</b>
-            </div>
-            <div v-else-if="m.meta.media?.length" class="col-span-2">
-              {{ tr('输入类型', 'Inputs') }}<b>{{ m.meta.media.map(mediaName).join(' / ') }}</b>
             </div>
             <div class="col-span-2 status">
               <template v-if="m.worst"

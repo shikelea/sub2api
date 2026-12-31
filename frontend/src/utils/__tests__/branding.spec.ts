@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { updateFavicon } from '@/utils/branding'
+import { updateFavicon, brandName } from '@/utils/branding'
+
+it('preserves the configured name without adding a default', () => {
+  expect(brandName('Sub2API')).toBe('Sub2API')
+  expect(brandName('')).toBe('')
+  expect(brandName(' Site ')).toBe('Site')
+})
 
 describe('updateFavicon', () => {
   beforeEach(() => {

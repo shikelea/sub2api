@@ -10,7 +10,7 @@ onMounted(() => {
 <template>
   <main class="access">
     <router-link class="wordmark" :to="app.backendModeEnabled ? '/login' : '/home'"
-      ><img :src="logo" alt="" />{{ app.siteName
+      ><img v-if="logo" :src="logo" alt="" />{{ app.siteName
       }}<span>{{ tr('大模型服务平台', 'Model Platform') }}</span></router-link
     >
     <div class="access-body">

@@ -6,14 +6,15 @@ const { app, subtitle, settings, logo, tr, docs, consolePath } = usePortal()
   <footer class="foot">
     <div>
       <section>
-        <router-link class="brand" to="/home"><img :src="logo" alt="" />{{ app.siteName }}</router-link>
+        <router-link class="brand" to="/home"
+          ><img v-if="logo" :src="logo" alt="" />{{ app.siteName }}</router-link
+        >
         <p v-if="subtitle">{{ subtitle }}</p>
         <p>© {{ new Date().getFullYear() }} {{ app.siteName }}</p>
       </section>
       <section>
         <b>{{ tr('快速入口', 'Explore') }}</b
         ><router-link to="/market">{{ tr('模型市场', 'Models') }}</router-link
-        ><router-link to="/pricing">{{ tr('充值与订阅', 'Billing') }}</router-link
         ><a :href="docs">{{ tr('开发者文档', 'Docs') }}</a>
       </section>
       <section>

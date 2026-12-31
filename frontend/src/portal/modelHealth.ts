@@ -73,7 +73,7 @@ export function useModelHealth(model?: () => string) {
     () => auth.isAuthenticated && !!settings.value && settings.value.channel_monitor_enabled !== false,
   )
   const v2 = computed(() => settings.value?.channel_monitor_mode === 'v2')
-  const range = ref<MonitorRange>('24h')
+  const range = ref<MonitorRange>('7d')
   const rows = ref<HealthRow[]>([])
   const failed = ref(false),
     loading = ref(false),

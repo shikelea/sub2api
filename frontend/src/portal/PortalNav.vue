@@ -8,13 +8,14 @@ const { tr, app, auth, logo, consolePath, docs } = usePortal()
 <template>
   <header class="portal-nav">
     <router-link to="/home" class="brand"
-      ><img :src="logo" alt="" />{{ app.siteName
+      ><img v-if="logo" :src="logo" alt="" />{{ app.siteName
       }}<span>{{ tr('大模型服务平台', 'Model Platform') }}</span></router-link
     >
     <nav>
       <router-link to="/home">{{ tr('首页', 'Home') }}</router-link>
-      <router-link :class="{chosen:$route.path==='/monitor'}" to="/market">{{ tr('模型市场', 'Models') }}</router-link>
-      <router-link to="/pricing">{{ tr('充值与订阅', 'Pricing') }}</router-link>
+      <router-link :class="{ chosen: $route.path === '/monitor' }" to="/market">{{
+        tr('模型市场', 'Models')
+      }}</router-link>
       <a :href="docs" :class="{ 'router-link-active': $route.path === '/docs/intro' }">{{
         tr('开发者文档', 'Docs')
       }}</a>
@@ -81,7 +82,8 @@ nav a {
   transition: opacity 0.2s;
 }
 nav a:hover,
-nav .router-link-active,nav .chosen {
+nav .router-link-active,
+nav .chosen {
   opacity: 1;
   font-weight: 600;
 }

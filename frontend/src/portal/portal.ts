@@ -9,9 +9,7 @@ export function usePortal() {
   const auth = useAuthStore()
   const settings = computed(() => app.cachedPublicSettings)
   const tr = (zh: string, en: string) => (locale.value.startsWith('zh') ? zh : en)
-  const logo = computed(
-    () => sanitizeUrl(app.siteLogo || '', { allowRelative: true, allowDataUrl: true }) || '/logo.svg',
-  )
+  const logo = computed(() => sanitizeUrl(app.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
   const market = computed(
     () =>
       settings.value?.model_plaza_enabled &&
@@ -33,9 +31,7 @@ export function usePortal() {
   const docs = computed(() => sanitizeUrl(app.docUrl || '') || '/docs/intro')
   const subtitle = computed(() => {
     const value = settings.value?.site_subtitle?.trim()
-    return value && value !== 'Subscription to API Conversion Platform'
-      ? value
-      : ''
+    return value && value !== 'Subscription to API Conversion Platform' ? value : ''
   })
   return { subtitle, tr, app, auth, logo, settings, market, consolePath, base, docs }
 }

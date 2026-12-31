@@ -8,46 +8,54 @@ import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import OfferTable from './OfferTable.vue'
 import { ref } from 'vue'
 const trial = ref(false)
-import { summary, capability, size, usd } from './marketData'
+import { summary, categoryNames, usd } from './marketData'
 import type { HealthRow } from './modelHealth'
 import { useClipboard } from '@/composables/useClipboard'
 import { usePortal } from './portal'
 const props = defineProps<{
   groups: ModelPlazaGroup[]
   name: string
-  platform?: string
-  suggestions?: string[]
 }>()
-const { tr, docs, auth, base, settings } = usePortal()
+const { tr, docs, auth, base } = usePortal()
 const { copyToClipboard } = useClipboard()
 const matches = computed(() =>
   props.groups
     .map((g) => ({ ...g, models: g.models.filter((m) => m.name === props.name) }))
     .filter((g) => g.models.length),
 )
-const related = computed(
-  () =>
-    props.suggestions ??
-    Array.from(
-      new Set(
-        props.groups
-          .filter((g) => matches.value.some((m) => m.id === g.id))
-          .flatMap((g) => g.models.map((m) => m.name)),
-      ),
-    )
-      .filter((n) => n !== props.name)
-      .slice(0, 8),
+const providers = computed(() => [
+  ...new Set(matches.value.flatMap((g) => g.models.map((m) => m.platform || g.platform)).filter(Boolean)),
+])
+const related = computed(() =>
+  Array.from(
+    new Set(
+      props.groups
+        .filter((g) => matches.value.some((m) => m.id === g.id))
+        .flatMap((g) => g.models.map((m) => m.name)),
+    ),
+  )
+    .filter((n) => n !== props.name)
+    .slice(0, 8),
 )
 const health = ref<HealthRow[]>([])
 const info = computed(() => summary(props.name, matches.value))
 const overview = computed(() => [
-  [tr('最大输入', 'Input limit'), size(info.value.meta.context)],
-  [tr('最大输出', 'Output limit'), size(info.value.meta.max)],
-  [tr('基础参考价 / M', 'Base reference / M'), usd(info.value.refIn) + ' / ' + usd(info.value.refOut)],
-  ...(matches.value.length
+  [tr('模型分类', 'Category'), info.value.categories.map((c) => categoryNames(tr)[c]).join(' / ')],
+  [tr('分组倍率', 'Rate range'), info.value.rate],
+  ...(info.value.refIn != null || info.value.refOut != null
+    ? [[tr('基础参考价 / M', 'Base reference / M'), usd(info.value.refIn) + ' / ' + usd(info.value.refOut)]]
+    : []),
+  ...(info.value.input != null || info.value.output != null
+    ? [[tr('标准起价 / M', 'Prices from / M'), usd(info.value.input) + ' / ' + usd(info.value.output)]]
+    : []),
+  ...(info.value.unit != null
     ? [
-        [tr('分组倍率', 'Rate range'), info.value.rate],
-        [tr('标准起价 / M', 'Prices from / M'), usd(info.value.input) + ' / ' + usd(info.value.output)],
+        [
+          info.value.unitMode === 'image'
+            ? tr('每张起价', 'From / image')
+            : tr('每次起价', 'From / request'),
+          usd(info.value.unit),
+        ],
       ]
     : []),
 ])
@@ -61,14 +69,14 @@ const overview = computed(() => [
   />
   <article class="detail">
     <router-link to="/market">← {{ tr('模型市场', 'Model market') }}</router-link>
-    <template v-if="matches.length || platform">
+    <template v-if="matches.length">
       <header>
         <div class="identity">
-          <PlatformIcon :platform="platform || matches[0]?.platform" size="lg" />
+          <PlatformIcon v-if="providers.length === 1" :platform="providers[0]" size="lg" />
           <div>
             <h1>{{ name }}</h1>
             <button @click="copyToClipboard(name)">{{ name }} ⧉</button> ·
-            {{ platform || matches[0]?.platform }}
+            {{ providers.join(' / ') }}
           </div>
         </div>
         <a :href="docs">{{ tr('API 文档', 'API docs') }} ↗</a
@@ -92,32 +100,15 @@ const overview = computed(() => [
         ><a href="#connect">{{ tr('API 接入', 'Connect') }}</a
         ><a v-if="related.length" href="#related">{{ tr('相关模型', 'Related') }}</a>
       </nav>
-      <div
-        v-if="settings?.subscription_enabled !== false && settings?.payment_enabled && !auth.isSimpleMode"
-        class="plan-link"
-      >
-        <router-link to="/pricing"
-          >{{
-            tr('按量与订阅如何选择？查看套餐和额度', 'Compare pay-as-you-go and subscription plans')
-          }}
-          →</router-link
-        >
-      </div>
       <div class="sheet">
         <section id="overview">
           <h2>{{ tr('模型介绍', 'Model overview') }}</h2>
-          <p>{{ capability(info.meta, tr) }} {{ info.meta.media?.join(' / ') }}</p>
-          <p>
+          <p v-if="info.input != null || info.output != null">
             {{
-              matches.length
-                ? tr(
-                    '价格按输入 / 输出排列，单位为美元 / 百万 Token。不同分组的计费规则可能不同。',
-                    'Prices are input / output in USD per million tokens. Rates vary by group.',
-                  )
-                : tr(
-                    '项目内置参考目录 · 基础价为美元 / 百万 Token，未包含阶梯和分组倍率。本站未开放分组报价。',
-                    'Reference catalog · Base prices per million tokens in USD, excluding tiers and group rates. Group pricing is private.',
-                  )
+              tr(
+                '价格按输入 / 输出排列，单位为美元 / 百万 Token。不同分组的计费规则可能不同。',
+                'Prices are input / output in USD per million tokens. Rates vary by group.',
+              )
             }}
           </p>
           <dl>
@@ -150,7 +141,7 @@ const overview = computed(() => [
           <h2>{{ tr('相关模型', 'Related models') }}</h2>
           <div class="related">
             <router-link v-for="id in related" :key="id" :to="{ path: '/market', query: { model: id } }"
-              >{{ id }} ↗<small>{{ capability(summary(id, []).meta, tr) }}</small></router-link
+              >{{ id }} ↗</router-link
             >
           </div>
         </section>
@@ -160,13 +151,6 @@ const overview = computed(() => [
   </article>
 </template>
 <style scoped>
-.plan-link {
-  background: #8596ef14;
-  padding: 12px 18px;
-  color: #5072da;
-  font-size: 13px;
-  border-radius: 8px;
-}
 .detail {
   --paper: #fff;
   --muted: #6a7484;

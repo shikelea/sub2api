@@ -68,12 +68,12 @@ async function logout() {
           (user.username || user.email || '?')[0].toUpperCase()
         }}</template>
       </div>
-      <button class="identity" @click="copyToClipboard(user.email)">
+      <div v-if="user.username" class="truncate text-center text-base font-semibold">
+        {{ user.username }}
+      </div>
+      <button class="identity opacity-70" @click="copyToClipboard(user.email)">
         <b class="truncate">{{ user.email }}</b
         ><Icon name="copy" size="sm" />
-      </button>
-      <button class="identity opacity-60" @click="copyToClipboard(String(user.id))">
-        ID {{ user.id }} <Icon name="copy" size="xs" />
       </button>
       <div class="funds">
         <div>

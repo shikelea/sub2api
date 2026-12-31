@@ -1,29 +1,6 @@
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import type { UserAvailableChannel } from '@/api/channels'
 import { formatScaled } from '@/utils/pricing'
-import reference from './referenceModels.json'
-// Extracted from the upstream v0.2.34 LiteLLM catalog. Only exact model IDs match.
-interface Metadata {
-  input?: number
-  output?: number
-  read?: number
-  context?: number
-  max?: number
-  mode?: string
-  media?: string[]
-  reason?: boolean
-  tools?: boolean
-  vision?: boolean
-}
-const info = new Map<string, Metadata>(Object.entries(reference))
-export const size = (n?: number) =>
-  !n
-    ? '—'
-    : n >= 1e6
-      ? Number((n / 1e6).toFixed(3)) + 'M'
-      : n >= 1000
-        ? Number((n / 1000).toFixed(2)) + 'K'
-        : String(n)
 export const usd = (value?: number | null) => (value == null ? '—' : formatScaled(value, 1, 2))
 export function offer(group: ModelPlazaGroup, name: string, channels: UserAvailableChannel[] = []) {
   const model = group.models.find((m) => m.name === name)!
@@ -62,37 +39,47 @@ export function offer(group: ModelPlazaGroup, name: string, channels: UserAvaila
   }
 }
 export function summary(name: string, groups: ModelPlazaGroup[]) {
-  const meta = info.get(name) ?? {}
   const offers = groups.map((g) => offer(g, name)).sort((a, b) => a.rate - b.rate)
   const tokens = offers.filter((o) => o.mode === 'token')
   const ref = offers.find((o) => o.model.official_pricing)?.model.official_pricing
   const min = (values: (number | null)[]) =>
     values.some((v) => v != null) ? Math.min(...values.filter((v): v is number => v !== null)) : null
   const base = (price?: number | null) => (price == null ? null : price * 1e6)
-  const input = offers.length ? min(tokens.map((o) => o.input)) : base(meta.input)
-  const output = offers.length ? min(tokens.map((o) => o.output)) : base(meta.output)
+  const input = min(tokens.map((o) => o.input))
+  const output = min(tokens.map((o) => o.output))
+  const unitMode = offers[0]?.mode
+  const unit =
+    unitMode && unitMode !== 'token' && offers.every((o) => o.mode === unitMode)
+      ? min(offers.map((o) => o.unit))
+      : null
   const rate = offers.length
     ? '×' +
       offers[0].rate +
       (offers[0].rate !== offers[offers.length - 1].rate ? ' – ×' + offers[offers.length - 1].rate : '')
     : '—'
   return {
-    meta,
+    categories: [...new Set(offers.map((o) => categoryFor(o.model.pricing?.billing_mode)))],
     offers,
+    unit,
+    unitMode,
     input,
     output,
     rate,
-    refIn: base(ref ? ref.input_price : meta.input),
-    refOut: base(ref ? ref.output_price : meta.output),
+    refIn: base(ref?.input_price),
+    refOut: base(ref?.output_price),
   }
 }
-export function capability(meta: Metadata, tr: (zh: string, en: string) => string) {
-  return [
-    meta.reason && tr('推理', 'Reasoning'),
-    meta.tools && tr('工具调用', 'Tools'),
-    meta.vision && tr('视觉理解', 'Vision'),
-    meta.max && tr('最大输出 ', 'Max output ') + size(meta.max),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+// The plaza exposes billing modes, not a general model capability list.
+function categoryFor(mode?: string): 'text' | 'image' | 'video' | 'other' {
+  if (mode === 'token') return 'text'
+  if (mode === 'image' || mode === 'video') return mode
+  return 'other'
+}
+export function categoryNames(tr: (zh: string, en: string) => string) {
+  return {
+    text: tr('文本', 'Text'),
+    image: tr('图像', 'Image'),
+    video: tr('视频', 'Video'),
+    other: tr('其他', 'Other'),
+  }
 }

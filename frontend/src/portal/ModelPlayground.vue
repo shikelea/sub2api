@@ -206,7 +206,7 @@ onBeforeUnmount(() => {
       </header>
       <div ref="feed" class="feed">
         <div v-if="!messages.length" class="welcome">
-          <img :src="logo" alt="" />
+          <img v-if="logo" :src="logo" alt="" />
           <h1>{{ model }}</h1>
           <p v-if="!fetching && !keys.length && !error">
             {{ tr('开始前，请先创建可用的 API 密钥。', 'Create an API key to get started.') }}
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
         <div v-else class="transcript" role="log">
           <article v-for="(m, i) in messages" :key="i" :class="m.role">
             <div v-if="m.role === 'assistant'" class="byline">
-              <img :src="logo" alt="" />{{ app.siteName }} <small>{{ m.model }}</small>
+              <img v-if="logo" :src="logo" alt="" />{{ app.siteName }} <small>{{ m.model }}</small>
             </div>
             <p>{{ m.content || '•••' }}</p>
             <button v-if="m.content" class="copy" @click="copyToClipboard(m.content)">

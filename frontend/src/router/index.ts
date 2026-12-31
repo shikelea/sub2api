@@ -37,12 +37,6 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: false, title: 'Developer Guide', titleKey: 'nav.docs' }
   },
   {
-    path: '/pricing',
-    name: 'Pricing',
-    component: () => import('@/portal/PricingView.vue'),
-    meta: { requiresAuth: false, title: 'Pricing', titleKey: 'nav.buySubscription' }
-  },
-  {
     path: '/home',
     name: 'Home',
     component: () => import('@/views/HomeView.vue'),

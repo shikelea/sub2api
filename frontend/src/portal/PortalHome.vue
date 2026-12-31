@@ -15,9 +15,7 @@ const cards = computed(() => [
   { name: tr('创建 API 密钥', 'Create API keys'), url: '/keys', art: 'ice', tag: 'API KEY' },
   { name: tr('发起第一次调用', 'Your first request'), url: docs.value, art: 'code', tag: 'QUICKSTART' },
   { name: tr('查看用量趋势', 'Usage analytics'), url: '/dashboard', art: 'wave', tag: 'INSIGHTS' },
-  { name: tr('充值与订阅', 'Plans and billing'), url: '/pricing', art: 'orbit', tag: 'BILLING' },
   { name: tr('查询密钥用量', 'Key usage'), url: '/key-usage', art: 'bars', tag: 'USAGE' },
-
 ])
 function scrollDeck(dir: number) {
   const el = deck.value

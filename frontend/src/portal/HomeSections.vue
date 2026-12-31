@@ -2,9 +2,8 @@
 import { computed } from 'vue'
 import { usePortal } from './portal'
 import ModelMatrix from './ModelMatrix.vue'
-import PlanPreview from './PlanPreview.vue'
 import PortalFooter from './PortalFooter.vue'
-const { tr, subtitle, market, docs, settings, auth } = usePortal()
+const { tr, subtitle, market, docs } = usePortal()
 const features = computed(() => [
   [
     tr('统一接口', 'One API'),
@@ -31,11 +30,6 @@ const features = computed(() => [
     tr('跟踪模型用量', 'Model insights'),
     tr('切换小时或日期视图，对比请求次数与 Token 消耗。', 'Explore hourly and daily requests and tokens.'),
     '/dashboard',
-  ],
-  [
-    tr('管理费用与订阅', 'Billing options'),
-    tr('查看账户可用的计费方式与订阅入口。', 'Explore billing options available to your account.'),
-    '/pricing',
   ],
 ])
 </script>
@@ -72,21 +66,12 @@ const features = computed(() => [
                 :style="{ height: v + '%' }"
               ></i>
             </div>
-            <div v-else class="wallet"><div></div></div>
           </div>
           <h3>{{ title }} <span>↗</span></h3>
           <p>{{ desc }}</p></a
         >
       </div>
       <ModelMatrix v-if="market" />
-      <PlanPreview
-        v-if="
-          auth.isAuthenticated &&
-          !auth.isSimpleMode &&
-          settings?.payment_enabled &&
-          settings.subscription_enabled !== false
-        "
-      />
       <div class="guide">
         <div>
           <small>QUICKSTART</small>
@@ -139,17 +124,13 @@ POST /v1/chat/completions
 .tiles {
   margin: 48px auto 100px;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 .tiles a {
-  grid-column: span 2;
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid #97a2bb31;
-}
-.tiles a:nth-child(n + 4) {
-  grid-column: span 3;
 }
 .tiles a:hover span {
   color: #425cff;
@@ -221,21 +202,6 @@ POST /v1/chat/completions
 }
 .bars i:nth-child(9) {
   background: linear-gradient(#2934db, #99c1fb);
-}
-.wallet {
-  width: 177px;
-  height: 110px;
-  transform: rotate(-9deg);
-  border-radius: 16px;
-  background: linear-gradient(150deg, #c2daff, #5b6efc);
-  box-shadow: 12px 14px 0 #fff9;
-}
-.wallet div {
-  margin: 44px 0 0 auto;
-  background: white;
-  width: 58px;
-  height: 24px;
-  border-radius: 8px 0 0 8px;
 }
 .guide,
 .start {

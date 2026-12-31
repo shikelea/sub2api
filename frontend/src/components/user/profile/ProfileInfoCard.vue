@@ -102,20 +102,13 @@
       <div data-testid="profile-main-column" class="space-y-6">
         <section
           data-testid="profile-basics-panel"
-          class="card border border-gray-100 bg-white/90 p-6 dark:border-dark-700 dark:bg-dark-900/50"
+          class="card px-6 py-3"
         >
-          <div class="mb-5 flex items-start justify-between gap-4">
-            <div>
-              <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-                {{ t('profile.basicsTitle') }}
-              </h3>
-              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                {{ t('profile.basicsDescription') }}
-              </p>
-            </div>
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-sm font-semibold">{{t('profile.basicsTitle')}}</h3>
+            <button type="button" class="btn btn-secondary btn-sm" :aria-expanded="editingBasics" @click="editingBasics = !editingBasics">{{ editingBasics ? t('common.collapse') : t('common.edit') }}</button>
           </div>
-
-          <div class="grid gap-6 sm:grid-cols-1 md:grid-cols-2">
+          <div v-show="editingBasics" class="mt-4 grid gap-4 md:grid-cols-2">
             <div class="rounded-3xl border border-gray-100 bg-gray-50/80 p-5 dark:border-dark-700 dark:bg-dark-900/30">
               <ProfileAvatarCard
                 :user="user"
@@ -180,7 +173,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 import ProfileAvatarCard from '@/components/user/profile/ProfileAvatarCard.vue'
@@ -208,6 +201,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { t } = useI18n()
+const editingBasics = ref(false)
 
 function normalizeBindingStatus(binding: boolean | UserAuthBindingStatus | undefined): boolean | null {
   if (typeof binding === 'boolean') {

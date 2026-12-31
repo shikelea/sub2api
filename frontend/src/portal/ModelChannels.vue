@@ -7,7 +7,7 @@ import { useModelHealth, tone, type HealthRow } from './modelHealth'
 import type { MonitorRange } from '@/api/channelMonitorV2'
 const props = defineProps<{ name: string }>()
 const { auth, tr } = usePortal()
-const { enabled, v2, range, rows, failed, loading, refresh, label } = useModelHealth(() => props.name)
+const { enabled, v2, range, rows, failed, loading, label } = useModelHealth(() => props.name)
 const emit = defineEmits<{ health: [rows: HealthRow[]] }>()
 watch(rows, (value) => emit('health', value), { immediate: true })
 const index = ref(0)
@@ -23,18 +23,13 @@ const ms = (n: number | null) => (n == null ? '—' : Math.round(n) + ' ms')
     <div class="controls">
       <h2>{{ tr('渠道状态', 'Channel health') }}</h2>
       <template v-if="enabled"
-        ><div v-if="v2" class="flex gap-1">
-          <button
-            v-for="period in ranges"
-            :key="period"
-            :aria-pressed="period === range"
-            @click="range = period"
-          >
-            {{ period }}
-          </button>
-        </div>
-        <button :disabled="loading" @click="refresh">↻ {{ tr('刷新', 'Refresh') }}</button
-        ><router-link to="/monitor">{{ tr('所有渠道', 'All channels') }} ↗</router-link></template
+        ><Select
+          v-if="v2"
+          class="w-32"
+          :aria-label="$t('channelMonitorV2.timeRange')"
+          v-model="range"
+          :options="ranges.map((value) => ({ value, label: $t('channelMonitorV2.ranges.' + value) }))"
+        /><router-link to="/monitor">{{ tr('所有渠道', 'All channels') }} ↗</router-link></template
       >
     </div>
     <div v-if="!auth.isAuthenticated" class="empty">
