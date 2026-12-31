@@ -5,7 +5,6 @@ import { useRoute } from 'vue-router'
 import { getModelsByPlatform } from '@/composables/useModelWhitelist'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
-import BaseDialog from '@/components/common/BaseDialog.vue'
 import ModelDetail from './ModelDetail.vue'
 import { usePortal } from './portal'
 import { useModelHealth, tone } from './modelHealth'
@@ -13,7 +12,7 @@ import { summary, capability, size, usd } from './marketData'
 import { useClipboard } from '@/composables/useClipboard'
 const props = defineProps<{ groups: ModelPlazaGroup[]; reference?: boolean }>()
 defineEmits<{ table: [] }>()
-const { tr, app, auth, docs } = usePortal()
+const { tr, auth } = usePortal()
 const { copyToClipboard } = useClipboard()
 const { enabled, rows, loading, failed, refresh, label } = useModelHealth()
 const route = useRoute()
@@ -43,8 +42,6 @@ const group = ref(''),
   sort = ref('default'),
   context = ref(0),
   filter = ref('all'),
-  selected = ref<string[]>([]),
-  compare = ref(false),
   media = ref('')
 const items = computed(() => {
   const map = new Map<string, { name: string; platform: string; groups: ModelPlazaGroup[] }>()
@@ -80,7 +77,6 @@ const items = computed(() => {
 const platforms = computed(() => [...new Set(items.value.map((m) => m.platform))])
 const modes = computed(() => [...new Set(items.value.flatMap((m) => m.meta.media ?? []))])
 const current = computed(() => items.value.find((m) => m.name === route.query.model))
-const comparisons = computed(() => items.value.filter((m) => selected.value.includes(m.name)))
 const tabs = computed(() => [
   { id: 'all', name: tr('全部模型', 'All models') },
   ...(enabled.value ? [{ id: 'monitored', name: tr('已监测', 'Monitored') }] : []),
@@ -256,10 +252,7 @@ const mediaName = (key: string) =>
             { value: 'context', label: tr('最大输入降序', 'Input limit') },
             ...(reference ? [] : [{ value: 'rate', label: tr('倍率升序', 'Multiplier') }]),
           ]"
-        /><button v-if="!reference" @click="$emit('table')">{{ tr('分组价目表', 'Group pricing') }}</button
-        ><button class="black" @click="compare = true">
-          ⇄ {{ tr('对比', 'Compare') }} {{ selected.length || '' }}
-        </button>
+        /><button v-if="!reference" @click="$emit('table')">{{ tr('分组价目表', 'Group pricing') }}</button>
       </header>
       <nav>
         <button
@@ -272,60 +265,16 @@ const mediaName = (key: string) =>
         </button>
       </nav>
       <slot />
-      <p class="hint">
+      <p v-if="!reference" class="hint">
         {{
-          reference
-            ? tr(
-                '参考目录 · 基础价格来自项目内置目录，单位为美元 / 百万 Token。可调用模型以密钥分组为准。',
-                'Reference only · Base prices per million tokens in USD. Check access with your key.',
-              )
-            : tr(
-                '各项起价分别取自可见分组，按标准时段倍率计算。阶梯及特殊计费见详情。',
-                'Minimum prices by column across visible groups. See details for tiered rates.',
-              )
+          tr(
+            '各项起价分别取自可见分组，按标准时段倍率计算。阶梯及特殊计费见详情。',
+            'Minimum prices by column across visible groups. See details for tiered rates.',
+          )
         }}
       </p>
       <button v-if="failed" @click="refresh">{{ tr('监测加载失败，重试', 'Retry monitoring') }}</button>
       <div class="grid-list">
-        <div
-          class="spotlight"
-          v-if="
-            !search &&
-            filter === 'all' &&
-            !selectedVendors.length &&
-            !group &&
-            !media &&
-            !context &&
-            sort === 'default' &&
-            results.length >= 4
-          "
-        >
-          <div class="orbit"></div>
-          <div class="orbit second"></div>
-          <span>{{ app.siteName }} / {{ reference ? 'DEVELOPER GUIDE' : 'PRICING' }}</span>
-          <h2>
-            {{
-              reference
-                ? tr('从模型到第一次调用', 'Make your first call')
-                : tr('同一模型，不同计费方案', 'One model, multiple rates')
-            }}
-          </h2>
-          <p>
-            {{
-              reference
-                ? tr(
-                    '先确认密钥分组支持的模型，再用代码示例发起请求。',
-                    'Check model access for your key and try a code sample.',
-                  )
-                : tr(
-                    '选择一个模型，输入预计用量，对比分组倍率和费用。',
-                    'Pick a model and compare group costs for your workload.',
-                  )
-            }}
-          </p>
-          <a v-if="reference" :href="docs">{{ tr('打开接入指南', 'Read the guide') }} ↗</a
-          ><button v-else @click="$emit('table')">{{ tr('查看分组报价', 'Group pricing') }} →</button>
-        </div>
         <article v-for="m in results.slice(0, limit)" :key="m.name">
           <div class="line top">
             <PlatformIcon
@@ -349,14 +298,6 @@ const mediaName = (key: string) =>
               }}</router-link
               ><button class="copy" @click="copyToClipboard(m.name)">{{ m.name }} ⧉</button>
             </div>
-            <label class="check"
-              ><input
-                type="checkbox"
-                v-model="selected"
-                :value="m.name"
-                :disabled="selected.length >= 4 && !selected.includes(m.name)"
-                :aria-label="tr('加入对比 ', 'Compare ') + m.name"
-            /></label>
           </div>
           <p class="intro">
             {{
@@ -418,9 +359,9 @@ const mediaName = (key: string) =>
               v-else
               :to="{ path: '/login', query: { redirect: '/market?model=' + encodeURIComponent(m.name) } }"
               >{{ tr('登录试用', 'Sign in to try') }}</router-link
-            ><router-link :to="{ path: '/market', query: { model: m.name } }"
-              >{{ tr('渠道与价格', 'Details') }} ↗</router-link
-            >
+            ><router-link :to="{ path: '/market', query: { model: m.name } }">{{
+              tr('渠道与价格', 'Details')
+            }}</router-link>
           </footer>
         </article>
       </div>
@@ -436,60 +377,6 @@ const mediaName = (key: string) =>
         {{ tr('加载更多', 'Load more') }} · {{ results.length - limit }}
       </button>
     </section>
-    <BaseDialog
-      :show="compare"
-      :title="tr('模型对比', 'Compare models')"
-      width="wide"
-      @close="compare = false"
-      ><p v-if="!comparisons.length">
-        {{
-          tr(
-            '勾选模型卡片右上角的复选框，最多可对比 4 个模型。',
-            'Select up to four models using the checkboxes on the cards.',
-          )
-        }}
-      </p>
-      <div v-else class="overflow-x-auto">
-        <table class="w-full whitespace-nowrap text-left text-sm">
-          <tbody>
-            <tr
-              v-for="(key, i) in [
-                tr('模型', 'Model'),
-                tr('输入 / M', 'Input'),
-                tr('输出 / M', 'Output'),
-                tr('最大输入', 'Input limit'),
-                tr('生效倍率', 'Rates'),
-                tr('分组', 'Groups'),
-                tr('监测状态', 'Health'),
-              ]"
-              :key="key"
-            >
-              <th>{{ key }}</th>
-              <td v-for="m in comparisons" :key="m.name">
-                {{
-                  [
-                    m.name,
-                    usd(m.input),
-                    usd(m.output),
-                    size(m.meta.context),
-                    m.rate,
-                    m.groups.map((g) => g.name).join(' · ') || '—',
-                    m.worst ? label(m.worst.state) : '—',
-                  ][i]
-                }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="hint">
-          {{
-            reference
-              ? tr('参考价 · USD', 'Reference · USD')
-              : tr('标准时段起价 · USD', 'Standard rates from · USD')
-          }}
-        </p>
-      </div></BaseDialog
-    >
   </div>
 </template>
 <style scoped>
@@ -584,7 +471,6 @@ details button {
   padding: 5px 8px;
 }
 details button[aria-pressed='true'],
-.black,
 footer a:last-child {
   background: var(--ink);
   color: var(--paper);
@@ -623,70 +509,10 @@ nav button[aria-pressed='true'] {
   margin: 12px 0 18px;
 }
 .grid-list {
+  margin-top: 16px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 328px), 1fr));
   gap: 14px;
-}
-.spotlight {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 15px;
-  background: linear-gradient(135deg, #eaf1ff, #f4f7ff 46%, #bfdafc);
-  border-radius: 17px;
-  padding: 26px;
-  color: #102249;
-}
-.spotlight span {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 1.2px;
-}
-.spotlight h2 {
-  font-weight: 650;
-  font-size: 23px;
-  line-height: 1.25;
-  max-width: 80%;
-}
-.spotlight p {
-  font-size: 13px;
-  line-height: 1.8;
-  max-width: 65%;
-  color: #405782;
-}
-.spotlight a,
-.spotlight button {
-  background: white;
-  color: #294cdc;
-  padding: 9px 15px;
-  border-radius: 9px;
-}
-.orbit {
-  position: absolute;
-  z-index: -1;
-  width: 260px;
-  height: 260px;
-  border-radius: 50%;
-  right: -120px;
-  bottom: -90px;
-  border: 34px solid #699af4;
-  box-shadow:
-    inset 8px 3px 20px #3654db,
-    0 0 30px #5a83eb30;
-  transform: skew(-22deg) rotate(-30deg);
-}
-.orbit.second {
-  bottom: -50px;
-  right: -108px;
-  transform: skew(14deg) rotate(28deg);
-  border-color: #89b7ff8a;
-  box-shadow:
-    inset 8px 3px 24px #244dd48c,
-    0 0 22px #6185eb52;
 }
 .grid-list article {
   position: relative;
@@ -700,8 +526,7 @@ nav button[aria-pressed='true'] {
   transition: 0.2s;
   min-width: 0;
 }
-.grid-list article:hover,
-.grid-list article:has(.check input:checked) {
+.grid-list article:hover {
   border-color: #94aaff;
   box-shadow: 0 8px 24px #4562ba12;
 }
@@ -727,7 +552,6 @@ nav button[aria-pressed='true'] {
   border-radius: 17px;
 }
 .copy,
-.check,
 footer button,
 footer a {
   position: relative;
@@ -741,10 +565,6 @@ footer a {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-}
-.check {
-  margin-left: auto;
-  align-self: flex-start;
 }
 .intro {
   font-size: 13px;
@@ -812,11 +632,6 @@ footer button,
 footer a {
   font-size: 12px;
   padding: 6px 11px;
-}
-td,
-th {
-  padding: 14px;
-  border-bottom: 1px solid #8798aa24;
 }
 @media (max-width: 820px) {
   .market {
