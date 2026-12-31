@@ -25,7 +25,7 @@
           {{ siteName }}
         </router-link>
         <!-- Version Badge -->
-        <VersionBadge :version="siteVersion" />
+        <VersionBadge v-if="showAdminMenu" :version="siteVersion" />
       </div>
     </div>
 
@@ -271,6 +271,7 @@ const siteVersion = computed(() => appStore.siteVersion)
 const settingsLoaded = computed(() => appStore.publicSettingsLoaded)
 
 // SVG Icon Components
+const ChatIcon = { render: () => h(Icon, { name: 'chatBubble', size: 'md' }) }
 const DashboardIcon = {
   render: () =>
     h(
@@ -740,7 +741,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     items.push({ path: '/dashboard', label: t('nav.dashboard'), icon: DashboardIcon })
   }
   items.push(
-    ...(!appStore.backendModeEnabled ? [{ path: '/market', label: t('nav.modelPlaza'), icon: ChannelIcon }] : []),
+    ...(!appStore.backendModeEnabled ? [{ path: '/chat', label: t('nav.chat'), icon: ChatIcon }] : []),
     { path: '/keys', label: t('nav.apiKeys'), icon: KeyIcon },
     { path: '/batch-image', label: t('nav.batchImage'), icon: BatchImageIcon, hideInSimpleMode: true, featureFlag: flagBatchImageAccess },
     { path: '/usage', label: t('nav.usage'), icon: ChartIcon, hideInSimpleMode: true },

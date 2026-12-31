@@ -64,7 +64,7 @@ const overview = computed(() => [
           </div>
         </div>
         <a :href="docs">{{ tr('API 文档', 'API docs') }} ↗</a
-        ><router-link to="/keys">{{ tr('管理密钥', 'API keys') }}</router-link>
+        ><router-link :to="{path:'/chat',query:{model:name}}">{{tr('开始对话','Start chat')}} ↗</router-link>
       </header>
       <nav>
         <a href="#overview">{{ tr('介绍', 'Overview') }}</a
@@ -115,7 +115,7 @@ const overview = computed(() => [
         <ModelChannels :name="name" @health="health = $event" />
         <MyModelTrend v-if="auth.isAuthenticated && !auth.isSimpleMode" id="my-trend" :model="name" />
         <section id="connect">
-          <h2>{{ tr('API 接入', 'Connect') }}</h2>
+          <h2>{{ tr('API 接入', 'Connect') }} <router-link to="/keys" class="ml-3 text-sm font-normal">{{tr('管理密钥','API keys')}} ↗</router-link></h2>
           <div class="connect">
             <span>Base URL</span><code>{{ base }}</code
             ><button @click="copyToClipboard(base)">{{ tr('复制地址', 'Copy URL') }}</button>

@@ -10,12 +10,9 @@ const homeViewSource = readFileSync(resolve(dir, '../../../views/HomeView.vue'),
 const keyUsageViewSource = readFileSync(resolve(dir, '../../../views/KeyUsageView.vue'), 'utf8')
 
 describe('doc_url sanitization', () => {
-  it('AppHeader imports sanitizeUrl', () => {
-    expect(headerSource).toContain("import { sanitizeUrl } from '@/utils/url'")
-  })
-
-  it('AppHeader applies sanitizeUrl to docUrl', () => {
-    expect(headerSource).toContain('sanitizeUrl(appStore.docUrl)')
+  it('keeps only the market entry in the console header', () => {
+    expect(headerSource).not.toContain('docUrl')
+    expect(headerSource).toContain('to="/market"')
   })
 
   it('HomeView imports sanitizeUrl', () => {

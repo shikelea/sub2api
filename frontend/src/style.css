@@ -390,7 +390,7 @@
   /* ============ 模态框 ============ */
   .modal-overlay {
     @apply fixed inset-0 z-50;
-    @apply bg-black/50 backdrop-blur-sm;
+    @apply bg-black/35 backdrop-blur-sm;
     @apply flex items-center justify-center p-2 sm:p-4;
   }
 
@@ -403,6 +403,12 @@
     @apply flex flex-col;
   }
 
+  .modal-content .btn-primary {
+    @apply rounded-lg border-transparent bg-neutral-900 text-white shadow-none hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-950;
+  }
+  .modal-content .input:focus {
+    @apply border-neutral-700 ring-1 ring-neutral-300;
+  }
   .modal-header {
     @apply border-b border-gray-200 px-4 py-3 dark:border-dark-700;
     @apply sm:px-6 sm:py-4;

@@ -163,6 +163,10 @@ export default {
 
   // Navigation
   nav: {
+    chat: 'Chat',
+    accountInfo: 'Account',
+    accountSecurity: 'Sign-in & security',
+    accountSupport: 'Notifications & support',
     personalConsole: 'Personal console',
     manageConsole: 'Admin',
     usageCharts: 'Usage analysis',

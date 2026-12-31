@@ -4,7 +4,7 @@ import { usePortal } from './portal'
 import ModelMatrix from './ModelMatrix.vue'
 import PlanPreview from './PlanPreview.vue'
 import PortalFooter from './PortalFooter.vue'
-const { tr, market, docs, settings, auth } = usePortal()
+const { tr, subtitle, market, docs, settings, auth } = usePortal()
 const features = computed(() => [
   [
     tr('统一接口', 'One API'),
@@ -117,7 +117,7 @@ POST /v1/chat/completions
       <div aria-hidden="true"><i></i><i></i><i></i></div>
       <section>
         <h2>{{ tr('开始使用 API', 'Get started') }}</h2>
-        <p>{{ settings?.site_subtitle }}</p>
+        <p>{{ subtitle }}</p>
         <router-link to="/keys">{{ tr('管理密钥', 'Manage keys') }} ↗</router-link>
       </section>
     </div>

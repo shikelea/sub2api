@@ -1,5 +1,10 @@
 import { sanitizeUrl } from '@/utils/url'
 
+export function brandName(name?: string | null): string {
+  const value = name?.trim()
+  return !value || /^sub2api$/i.test(value) ? 'Forma' : value
+}
+
 export function updateFavicon(logoUrl: string): void {
   const sanitizedLogoUrl = sanitizeUrl(logoUrl, {
     allowRelative: true,

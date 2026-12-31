@@ -13,11 +13,12 @@ function toggle() {
 <template>
   <header class="portal-nav">
     <router-link to="/home" class="brand"
-      ><img :src="logo" alt="" />{{ app.siteName || 'Sub2API'
+      ><img :src="logo" alt="" />{{ app.siteName
       }}<span>{{ tr('大模型服务平台', 'Model Platform') }}</span></router-link
     >
     <nav>
       <router-link to="/home">{{ tr('首页', 'Home') }}</router-link>
+      <router-link to="/chat">{{ tr('对话', 'Chat') }}</router-link>
       <router-link to="/market">{{ tr('模型市场', 'Models') }}</router-link>
       <router-link to="/pricing">{{ tr('充值与订阅', 'Pricing') }}</router-link>
       <a :href="docs" :class="{ 'router-link-active': $route.path === '/docs/intro' }">{{
@@ -134,7 +135,7 @@ nav .router-link-active {
     gap: 18px;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 920px) {
   .portal-nav {
     height: auto;
     flex-wrap: wrap;

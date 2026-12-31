@@ -12,7 +12,7 @@ import { summary, capability, size, usd } from './marketData'
 import { useClipboard } from '@/composables/useClipboard'
 const props = defineProps<{ groups: ModelPlazaGroup[]; reference?: boolean }>()
 defineEmits<{ table: [] }>()
-const { tr, auth, docs } = usePortal()
+const { tr, app, auth, docs } = usePortal()
 const { copyToClipboard } = useClipboard()
 const { enabled, rows, loading, failed, refresh, label } = useModelHealth()
 const route = useRoute()
@@ -287,7 +287,7 @@ const mediaName = (key: string) =>
         >
           <div class="orbit"></div>
           <div class="orbit second"></div>
-          <span>SUB2API / {{ reference ? 'DEVELOPER GUIDE' : 'PRICING' }}</span>
+          <span>{{ app.siteName }} / {{ reference ? 'DEVELOPER GUIDE' : 'PRICING' }}</span>
           <h2>
             {{
               reference
@@ -397,7 +397,7 @@ const mediaName = (key: string) =>
             </div>
           </div>
           <footer class="line">
-            <a :href="docs">{{ tr('接入文档', 'API docs') }}</a
+            <router-link :to="{path:'/chat',query:{model:m.name}}">{{ tr('对话', 'Chat') }}</router-link
             ><router-link :to="{ path: '/market', query: { model: m.name } }"
               >{{ tr('渠道与价格', 'Details') }} ↗</router-link
             >

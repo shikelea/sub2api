@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { usePortal } from './portal'
-const { app, settings, logo, tr, docs, consolePath } = usePortal()
+const { app, subtitle, settings, logo, tr, docs, consolePath } = usePortal()
 </script>
 <template>
   <footer class="foot">
     <div>
       <section>
         <router-link class="brand" to="/home"><img :src="logo" alt="" />{{ app.siteName }}</router-link>
-        <p>{{ settings?.site_subtitle }}</p>
+        <p>{{ subtitle }}</p>
         <p>© {{ new Date().getFullYear() }} {{ app.siteName }}</p>
       </section>
       <section>

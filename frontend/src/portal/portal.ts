@@ -17,7 +17,9 @@ export function usePortal() {
       settings.value?.model_plaza_enabled &&
       (auth.isAuthenticated || !settings.value.model_plaza_require_auth),
   )
-  const consolePath = computed(() => (auth.isAdmin && (auth.isSimpleMode || app.backendModeEnabled) ? '/admin/dashboard' : '/dashboard'))
+  const consolePath = computed(() =>
+    auth.isAdmin && (auth.isSimpleMode || app.backendModeEnabled) ? '/admin/dashboard' : '/dashboard',
+  )
   const endpoint = computed(() => {
     try {
       const url = new URL(settings.value?.api_base_url || location.origin, location.origin)
@@ -29,5 +31,11 @@ export function usePortal() {
   })
   const base = computed(() => (endpoint.value.endsWith('/v1') ? endpoint.value : endpoint.value + '/v1'))
   const docs = computed(() => sanitizeUrl(app.docUrl || '') || '/docs/intro')
-  return { tr, app, auth, logo, settings, market, consolePath, base, docs }
+  const subtitle = computed(() => {
+    const value = settings.value?.site_subtitle?.trim()
+    return value && value !== 'Subscription to API Conversion Platform'
+      ? value
+      : tr('模型服务与开发者平台', 'AI models and developer services')
+  })
+  return { subtitle, tr, app, auth, logo, settings, market, consolePath, base, docs }
 }

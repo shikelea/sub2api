@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 import GlassArt from '@/portal/GlassArt.vue'
 import { usePortal } from '@/portal/portal'
-const { app, logo, tr, settings } = usePortal()
+const { app, logo, tr, subtitle } = usePortal()
 onMounted(() => {
   void app.fetchPublicSettings()
 })
@@ -10,13 +10,13 @@ onMounted(() => {
 <template>
   <main class="access">
     <router-link class="wordmark" :to="app.backendModeEnabled ? '/login' : '/home'"
-      ><img :src="logo" alt="" />{{ app.siteName || 'Sub2API'
+      ><img :src="logo" alt="" />{{ app.siteName
       }}<span>{{ tr('大模型服务平台', 'Model Platform') }}</span></router-link
     >
     <div class="access-body">
       <div class="visual">
         <GlassArt />
-        <p>{{ settings?.site_subtitle }}</p>
+        <p>{{ subtitle }}</p>
       </div>
       <section>
         <slot />

@@ -163,6 +163,10 @@ export default {
 
   // Navigation
   nav: {
+    chat: '对话',
+    accountInfo: '账户信息',
+    accountSecurity: '登录与安全',
+    accountSupport: '通知与支持',
     personalConsole: '个人控制台',
     manageConsole: '管理后台',
     usageCharts: '用量分析',
