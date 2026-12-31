@@ -8,6 +8,7 @@
   <div v-else class="min-h-screen bg-gray-50 dark:bg-dark-950">
     <PortalNav />
     <main class="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-12 lg:py-8">
+      <MarketTabs v-if="route.path === '/market'"/>
       <MarketCards v-if="reference" :groups="[]" reference />
       <ModelPlazaContent v-else :response="data" :loading="loading" :error="loadFailed" />
     </main>
@@ -19,6 +20,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import MarketTabs from '@/portal/MarketTabs.vue'
 import MarketCards from '@/portal/MarketCards.vue'
 import PortalFooter from '@/portal/PortalFooter.vue'
 import PortalNav from '@/portal/PortalNav.vue'

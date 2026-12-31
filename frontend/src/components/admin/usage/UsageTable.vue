@@ -268,6 +268,10 @@
           </div>
         </template>
 
+        <template #cell-log_details="{ row }">
+          <slot name="log-details" :row="row" />
+        </template>
+
         <template #cell-created_at="{ value }">
           <span class="text-sm text-gray-600 dark:text-gray-400">{{ formatDateTime(value) }}</span>
         </template>

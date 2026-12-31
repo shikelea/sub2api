@@ -24,14 +24,14 @@ describe('ChannelStatusView mode switch', () => {
 
   it('renders V2 when not in v1 mode', () => {
     isV1.mockReturnValue(false)
-    const wrapper = mount(ChannelStatusView)
+    const wrapper = mount(ChannelStatusView, { global: { stubs: { PortalNav: true, PortalFooter: true, MarketTabs: true } } })
     expect(wrapper.find('[data-testid="v2"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="v1"]').exists()).toBe(false)
   })
 
   it('renders V1 when in v1 mode', () => {
     isV1.mockReturnValue(true)
-    const wrapper = mount(ChannelStatusView)
+    const wrapper = mount(ChannelStatusView, { global: { stubs: { PortalNav: true, PortalFooter: true, MarketTabs: true } } })
     expect(wrapper.find('[data-testid="v1"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="v2"]').exists()).toBe(false)
   })

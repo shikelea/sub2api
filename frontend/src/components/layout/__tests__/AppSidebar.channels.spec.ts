@@ -53,7 +53,7 @@ describe('channel navigation', () => {
     auth.isAdmin = isAdmin
     const links = renderLinks()
     expect(links()).toContain('/available-channels')
-    expect(links()).toContain('/monitor')
+    expect(links()).not.toContain('/monitor')
     expect(links().includes('/admin/channels/monitor')).toBe(isAdmin)
     expect(links()).not.toContain('/admin/channels/pricing')
     expect(links()).not.toContain('/subscriptions')
@@ -67,14 +67,15 @@ describe('channel navigation', () => {
     app.cachedPublicSettings = { available_channels_enabled: false, channel_monitor_enabled: true }
     await nextTick()
     expect(links()).not.toContain('/available-channels')
-    expect(links()).toContain('/monitor')
+    expect(links()).not.toContain('/monitor')
     expect(links().includes('/admin/channels/monitor')).toBe(isAdmin)
   })
 
   it('keeps one copy of each link in the full admin sidebar', () => {
     auth.isSimpleMode = false
     const links = renderLinks()
-    for (const path of ['/available-channels', '/monitor', '/admin/channels/monitor', '/admin/channels/pricing']) {
+    expect(links()).not.toContain('/monitor')
+    for (const path of ['/available-channels', '/admin/channels/monitor', '/admin/channels/pricing']) {
       expect(links().filter((link) => link === path)).toHaveLength(1)
     }
   })

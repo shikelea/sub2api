@@ -6,7 +6,13 @@ import { usePortal } from './portal'
 import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
 const props = defineProps<{
   model: string
-  range?: { start_date: string; end_date: string; granularity: 'hour' | 'day'; api_key_id?: number }
+  range?: {
+    start_date: string
+    end_date: string
+    granularity: 'hour' | 'day'
+    api_key_id?: number
+    group_id?: number
+  }
 }>()
 const { tr } = usePortal()
 const days = ref(7)

@@ -1,5 +1,5 @@
 <template>
-  <AppLayout>
+
     <MonitorHero
       :overall-status="overallStatus"
       :interval-seconds="DEFAULT_INTERVAL_SECONDS"
@@ -25,7 +25,7 @@
       :title="detailTitle"
       @close="closeDetail"
     />
-  </AppLayout>
+
 </template>
 
 <script setup lang="ts">
@@ -39,7 +39,6 @@ import {
   type UserMonitorView,
   type UserMonitorDetail,
 } from '@/api/channelMonitor'
-import AppLayout from '@/components/layout/AppLayout.vue'
 import MonitorHero, {
   type MonitorWindow,
   type OverallStatus,
@@ -73,8 +72,8 @@ const autoRefresh = useAutoRefresh({
 const countdown = autoRefresh.countdown
 
 // ── Computed ──
-const overallStatus = computed<OverallStatus>(() => {
-  if (items.value.length === 0) return 'operational'
+const overallStatus = computed<OverallStatus | null>(() => {
+  if (items.value.length === 0) return null
   for (const it of items.value) {
     if (it.primary_status === 'failed' || it.primary_status === 'error') return 'degraded'
     if (it.primary_status !== STATUS_OPERATIONAL) return 'degraded'

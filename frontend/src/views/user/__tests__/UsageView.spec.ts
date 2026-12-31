@@ -72,7 +72,7 @@ const messages: Record<string, string> = {
   'usage.exportSuccess': 'Export success',
   'usage.exportFailed': 'Export failed',
   'usage.exportRateLimited': 'Rate limited',
-  'common.refresh': 'Refresh',
+  'usage.query': 'Search',
   'common.reset': 'Reset',
 }
 
@@ -237,7 +237,7 @@ describe('user UsageView', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('usage.statsUnavailable')
     getStats.mockResolvedValueOnce({ total_actual_cost: 0 })
-    await wrapper.findAll('button').find((button) => button.text() === 'Refresh')!.trigger('click')
+    await wrapper.findAll('button').find((button) => button.text() === 'Search')!.trigger('click')
     await flushPromises()
     expect(cards().props('stats').total_actual_cost).toBe(0)
     wrapper.unmount()

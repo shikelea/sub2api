@@ -336,7 +336,10 @@ export default {
 
   // Usage
   usage: {
-    title: 'Usage Records',
+    title: 'Request logs',
+    query: 'Search',
+    twoDays: 'Last 2 days',
+    logDetails: 'Request details',
     description: 'View and analyze your API usage history',
     costDetails: 'Cost Breakdown',
     tokenDetails: 'Token Breakdown',

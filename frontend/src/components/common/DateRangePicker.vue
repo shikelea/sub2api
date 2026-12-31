@@ -30,7 +30,7 @@
             @click="selectPreset(preset)"
             :class="['date-picker-preset', isPresetActive(preset) && 'date-picker-preset-active']"
           >
-            {{ t(preset.labelKey) }}
+            {{ presetLabel(preset) }}
           </button>
         </div>
 
@@ -89,6 +89,7 @@ interface DatePreset {
 interface Props {
   startDate: string
   endDate: string
+  twoDayLabel?: string
 }
 
 interface Emits {
@@ -211,10 +212,14 @@ const presets: DatePreset[] = [
   }
 ]
 
+function presetLabel(preset: DatePreset) {
+  return preset.value === 'last24Hours' && props.twoDayLabel ? props.twoDayLabel : t(preset.labelKey)
+}
+
 const displayValue = computed(() => {
   if (activePreset.value) {
     const preset = presets.find((p) => p.value === activePreset.value)
-    if (preset) return t(preset.labelKey)
+    if (preset) return presetLabel(preset)
   }
 
   if (localStartDate.value && localEndDate.value) {

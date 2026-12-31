@@ -76,46 +76,6 @@
 .portal-console .table-page-layout .layout-section-scrollable { min-height: 320px; }
 .portal-console main table th { background: var(--frame); font-weight: 500; }
 .portal-console main table td, .portal-console main table th { font-size: 13px; }
-.usage-board .card {
-  border: 1px solid var(--edge);
-}
-.usage-board > .grid-cols-2 > .card {
-  position: relative;
-  padding: 14px 12px 0;
-  min-width: 0;
-}
-.usage-board > .grid-cols-2 > .card > div > div:first-child {
-  position: absolute;
-  right: 10px;
-  top: 9px;
-  padding: 6px;
-  background: var(--frame);
-}
-.usage-board > .grid-cols-2 > .card svg {
-  width: 15px;
-  height: 15px;
-  color: var(--ink);
-}
-.usage-board > .grid-cols-2 > .card > div > div:last-child {
-  width: 100%;
-  overflow-wrap: anywhere;
-}
-.usage-board > .grid-cols-2 p:first-child {
-  padding-right: 24px;
-  min-height: 22px;
-}
-.usage-board > .grid-cols-2 p:nth-child(2) {
-  font-weight: 650;
-  font-size: 22px;
-  color: var(--ink);
-  margin: 8px 0;
-}
-.usage-board > .grid-cols-2 p:last-child {
-  margin: 0 -12px;
-  padding: 9px 12px;
-  background: var(--frame);
-  font-size: 11px;
-}
 .usage-board td,
 .usage-board th {
   padding: 10px 12px;
@@ -133,11 +93,5 @@
   .portal-console main {
     margin: 0;
     padding: 12px;
-  }
-  .usage-board > .grid-cols-2 {
-    gap: 6px;
-  }
-  .usage-board > .grid-cols-2 p:nth-child(2) {
-    font-size: 17px;
   }
 }

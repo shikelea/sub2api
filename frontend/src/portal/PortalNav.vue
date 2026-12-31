@@ -1,14 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import Icon from '@/components/icons/Icon.vue'
+import ThemeSwitch from './ThemeSwitch.vue'
+import AccountMenu from './AccountMenu.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { usePortal } from './portal'
 const { tr, app, auth, logo, consolePath, docs } = usePortal()
-const dark = ref(document.documentElement.classList.contains('dark'))
-function toggle() {
-  dark.value = document.documentElement.classList.toggle('dark')
-  localStorage.setItem('theme', dark.value ? 'dark' : 'light')
-}
 </script>
 <template>
   <header class="portal-nav">
@@ -27,14 +22,11 @@ function toggle() {
       <router-link class="mobile-console" :to="consolePath">{{ tr('控制台', 'Console') }}</router-link>
     </nav>
     <div class="tools">
-      <button :aria-label="tr('切换主题', 'Switch theme')" @click="toggle">
-        <Icon :name="dark ? 'sun' : 'moon'" size="sm" />
-      </button>
+      <ThemeSwitch />
       <LocaleSwitcher />
       <router-link class="desk" :to="consolePath">{{ tr('控制台', 'Console') }}</router-link>
-      <router-link class="login" :to="auth.isAuthenticated ? '/profile' : '/login'">{{
-        auth.isAuthenticated ? auth.user?.email?.[0]?.toUpperCase() : tr('登录', 'Sign in')
-      }}</router-link>
+      <AccountMenu v-if="auth.isAuthenticated" />
+      <router-link v-else class="login" to="/login">{{ tr('登录', 'Sign in') }}</router-link>
     </div>
   </header>
 </template>
@@ -168,13 +160,17 @@ nav .router-link-active {
     width: 26px;
     height: 26px;
   }
-  .tools :deep(button) {
+  .tools > button {
     padding: 5px;
   }
 }
-.mobile-console { display: none; }
+.mobile-console {
+  display: none;
+}
 @media (max-width: 460px) {
-  .mobile-console { display: inline; }
+  .mobile-console {
+    display: inline;
+  }
   .desk {
     display: none;
   }

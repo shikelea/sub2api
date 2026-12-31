@@ -341,7 +341,10 @@ export default {
 
   // Usage
   usage: {
-    title: '使用记录',
+    title: '调用日志',
+    query: '查询',
+    twoDays: '近 2 天',
+    logDetails: '调用详情',
     description: '查看和分析您的 API 使用历史',
     costDetails: '费用明细',
     tokenDetails: 'Token 明细',

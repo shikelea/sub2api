@@ -23,6 +23,7 @@
 
       <span
         class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tracking-wider uppercase"
+        v-if="overallStatus"
         :class="overallChipClass"
       >
         <span
@@ -64,7 +65,7 @@ export type MonitorWindow = '7d' | '15d' | '30d'
 export type OverallStatus = 'operational' | 'degraded'
 
 const props = defineProps<{
-  overallStatus: OverallStatus
+  overallStatus: OverallStatus | null
   intervalSeconds: number
   window: MonitorWindow
   loading: boolean
