@@ -4,14 +4,17 @@ import { getDashboardTrend, type TrendResponse } from '@/api/usage'
 import { formatDateLocalInput } from '@/utils/format'
 import { usePortal } from './portal'
 import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
-const props = defineProps<{ model: string }>()
+const props = defineProps<{
+  model: string
+  range?: { start_date: string; end_date: string; granularity: 'hour' | 'day'; api_key_id?: number }
+}>()
 const { tr } = usePortal()
 const days = ref(7)
 const loading = ref(false)
 const failed = ref(false)
 const trend = ref<TrendResponse['trend']>([])
 watch(
-  () => [props.model, days.value],
+  () => [props.model, days.value, props.range],
   async (_, __, invalidate) => {
     let stale = false
     invalidate(() => {
@@ -28,6 +31,7 @@ watch(
         start_date: formatDateLocalInput(start),
         end_date: formatDateLocalInput(new Date()),
         granularity: days.value === 1 ? 'hour' : 'day',
+        ...props.range,
       })
       if (!stale) trend.value = data.trend || []
     } catch {
@@ -44,6 +48,7 @@ watch(
     <div class="mb-4 flex items-center justify-between">
       <h2 class="text-lg font-semibold">{{ tr('我的调用趋势', 'My usage trend') }}</h2>
       <select
+        v-if="!range"
         v-model="days"
         class="rounded-lg border border-gray-200 bg-transparent px-3 py-2 dark:border-dark-700"
         :aria-label="tr('统计范围', 'Date range')"
