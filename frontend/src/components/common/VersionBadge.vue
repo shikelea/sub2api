@@ -57,6 +57,13 @@
           </div>
 
           <div class="p-4">
+            <div v-if="standalone" class="mb-3 space-y-1 text-xs text-gray-500 dark:text-gray-400">
+              <p>{{ t('version.frontendVersion') }} v{{ ui.version }}</p>
+              <p>{{ t('version.testedBackend') }} {{ ui.testedBackendVersions.join(', ') }}</p>
+              <p v-if="unverified" class="text-amber-600 dark:text-amber-400">
+                {{ t('version.unverifiedBackend', { version: unverified }) }}
+              </p>
+            </div>
             <!-- Loading state -->
             <div v-if="loading" class="flex items-center justify-center py-6">
               <svg class="h-6 w-6 animate-spin text-primary-500" fill="none" viewBox="0 0 24 24">
@@ -639,6 +646,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import ui from '@/standalone.json'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore, useAppStore } from '@/stores'
 import { buildGatewayUrl } from '@/api/url'
@@ -652,6 +660,7 @@ import {
 import { useClipboard } from '@/composables/useClipboard'
 import Icon from '@/components/icons/Icon.vue'
 
+const standalone = import.meta.env.MODE === 'standalone'
 const GITHUB_REPO = 'Wei-Shaw/sub2api'
 // Docker Hub image published by CI (tags carry no "v" prefix, e.g. weishaw/sub2api:0.1.146)
 const DOCKER_IMAGE = 'weishaw/sub2api'
@@ -732,6 +741,12 @@ const activeManualCommand = computed(() =>
 // Only show update check for release builds (binary/docker deployment)
 const isReleaseBuild = computed(() => buildType.value === 'release')
 
+const unverified = computed(() => {
+  if (!standalone) return ''
+  const version = hasUpdate.value ? latestVersion.value : currentVersion.value
+  return version && !ui.testedBackendVersions.includes(version.replace(/^v/, '')) ? version : ''
+})
+
 function toggleDropdown() {
   dropdownOpen.value = !dropdownOpen.value
 }
@@ -754,6 +769,7 @@ async function refreshVersion(force = true) {
 
 async function handleUpdate() {
   if (updating.value) return
+  if (unverified.value && !window.confirm(t('version.confirmUnverified'))) return
 
   updating.value = true
   updateError.value = ''

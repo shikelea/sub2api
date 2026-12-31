@@ -1,0 +1,31 @@
+{
+	admin off
+}
+
+{$SITE_ADDRESS:http://127.0.0.1:3000} {
+	bind {$BIND_ADDRESS:127.0.0.1}
+	root * {$FRONTEND_ROOT:./frontend/dist}
+	encode zstd gzip
+
+	# Keep in sync with shouldBypassEmbeddedFrontend.
+	@backend path /api/* /.well-known/oauth-* /v1/* /v1beta/* /backend-api/* /antigravity/* /setup/* /health /models /models/* /responses /responses/* /chat/completions /embeddings /messages/count_tokens /alpha/search /web_search /x_search /tts /stt /realtime /custom-voices /custom-voices/* /contents/generations/tasks /contents/generations/tasks/* /v3/contents/generations/tasks /v3/contents/generations/tasks/* /images/* /videos /videos/*
+	handle @backend {
+		reverse_proxy {$BACKEND:127.0.0.1:18080} {
+			flush_interval -1
+		}
+	}
+
+	handle /assets/* {
+		@missing not file
+		header @missing Cache-Control "no-store"
+		@found file
+		header @found Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

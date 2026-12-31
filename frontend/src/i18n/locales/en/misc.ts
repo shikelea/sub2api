@@ -19,6 +19,10 @@ export default {
 
   // Version Badge
   version: {
+    frontendVersion: 'Frontend version',
+    testedBackend: 'Tested backend versions',
+    unverifiedBackend: 'Backend {version} has not been tested with this frontend.',
+    confirmUnverified: 'Compatibility is unverified. Back up your database first. Continue updating the backend?',
     currentVersion: 'Current Version',
     latestVersion: 'Latest Version',
     upToDate: "You're running the latest version.",

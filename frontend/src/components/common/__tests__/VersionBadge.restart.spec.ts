@@ -37,6 +37,22 @@ describe('VersionBadge restart', () => {
     vi.unstubAllEnvs()
   })
 
+  it('keeps the official binary when an unverified upgrade is cancelled', async () => {
+    vi.stubEnv('MODE', 'standalone')
+    const confirm = vi.fn().mockReturnValue(false)
+    vi.stubGlobal('confirm', confirm)
+    const { performUpdate } = await import('@/api/admin/system')
+    vi.mocked(performUpdate).mockClear()
+    const { default: VersionBadge } = await import('../VersionBadge.vue')
+    const wrapper = mount(VersionBadge)
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.text()).toContain('version.frontendVersion')
+    expect(wrapper.text()).toContain('version.unverifiedBackend')
+    await wrapper.findAll('button').find(b => b.text().includes('version.updateNow'))!.trigger('click')
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(performUpdate).not.toHaveBeenCalled()
+  })
+
   async function restart(bootId?: string) {
     restartService.mockResolvedValue({ boot_id: bootId })
     const { default: VersionBadge } = await import('../VersionBadge.vue')

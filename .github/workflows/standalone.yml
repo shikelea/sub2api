@@ -1,0 +1,56 @@
+name: Standalone frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', 'deploy/standalone/**', '.github/workflows/standalone.yml']
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare with official stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/Wei-Shaw/sub2api/releases/latest --jq .tag_name)
+          bash deploy/standalone/upstream.sh "$tag" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-report
+          path: upstream-report.txt
+
+  build:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.3.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - run: pnpm --dir frontend exec vitest run src/stores/__tests__/app.spec.ts src/components/common/__tests__/VersionBadge.restart.spec.ts
+      - run: pnpm --dir frontend run build:standalone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-frontend
+          path: frontend/dist/
+          if-no-files-found: error

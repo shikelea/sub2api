@@ -19,6 +19,10 @@ export default {
 
   // Version Badge
   version: {
+    frontendVersion: '前端版本',
+    testedBackend: '已验证后端',
+    unverifiedBackend: '后端 {version} 尚未通过此前端的兼容性验证。',
+    confirmUnverified: '尚未验证兼容性。请先备份数据库，确定继续升级后端吗？',
     currentVersion: '当前版本',
     latestVersion: '最新版本',
     upToDate: '已是最新版本',
