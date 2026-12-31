@@ -1,6 +1,10 @@
 <template>
   <AppLayout>
     <div class="space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 py-4">
+        <h2 class="text-2xl font-semibold">{{t('userSubscriptions.title')}}</h2>
+        <router-link v-if="appStore.cachedPublicSettings?.payment_enabled" class="rounded-lg bg-gray-900 px-5 py-2.5 text-sm text-white dark:bg-blue-600" to="/purchase?tab=subscription">{{ t('nav.buySubscription') }} →</router-link>
+      </div>
       <!-- Loading State -->
       <div v-if="loading" class="flex justify-center py-12">
         <div

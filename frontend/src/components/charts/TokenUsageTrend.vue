@@ -1,8 +1,11 @@
 <template>
   <div class="card p-4">
-    <h3 class="mb-4 text-sm font-semibold text-gray-900 dark:text-white">
-      {{ t('admin.dashboard.tokenUsageTrend') }}
-    </h3>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ requests ? t('dashboard.requests') : t('admin.dashboard.tokenUsageTrend') }}</h3>
+      <div v-if="allowRequests" class="flex gap-1 rounded-lg bg-gray-100 p-1 text-xs dark:bg-dark-700">
+        <button v-for="mode in [true,false]" :key="String(mode)" :aria-pressed="mode===requests" class="rounded-md px-3 py-1" :class="{'bg-white shadow-sm dark:bg-dark-900':mode===requests}" @click="requests=mode">{{ mode ? t('dashboard.requests') : 'Token' }}</button>
+      </div>
+    </div>
     <div v-if="loading" class="flex h-48 items-center justify-center">
       <LoadingSpinner />
     </div>
@@ -19,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Chart as ChartJS,
@@ -52,8 +55,10 @@ const { t } = useI18n()
 const props = defineProps<{
   trendData: TrendDataPoint[]
   loading?: boolean
+  allowRequests?: boolean
 }>()
 
+const requests = ref(!!props.allowRequests)
 const isDarkMode = computed(() => {
   return document.documentElement.classList.contains('dark')
 })
@@ -70,6 +75,10 @@ const chartColors = computed(() => ({
 
 const chartData = computed(() => {
   if (!props.trendData?.length) return null
+  if (requests.value) return {
+    labels: props.trendData.map(d => d.date),
+    datasets: [{label: t('dashboard.requests'), data: props.trendData.map(d => d.requests), borderColor: '#3456ff', backgroundColor:'#3456ff0a', borderWidth: 1.6, tension: 0.22, fill:true}]
+  }
 
   return {
     labels: props.trendData.map((d) => d.date),
@@ -187,6 +196,7 @@ const lineOptions = computed(() => ({
       }
     },
     yPercent: {
+      display: !requests.value,
       position: 'right' as const,
       min: 0,
       max: 100,

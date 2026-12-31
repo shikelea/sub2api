@@ -1,6 +1,10 @@
 <template>
   <AppLayout>
-    <div class="mx-auto max-w-4xl space-y-6">
+    <div class="mx-auto space-y-6" :class="activeTab==='subscription' && !selectedPlan ? 'max-w-7xl' : 'max-w-4xl'">
+      <header v-if="paymentPhase==='select' && !selectedPlan" class="py-5 text-center">
+        <div class="text-3xl">✦</div><small class="text-xs font-semibold tracking-widest text-gray-500">BILLING</small>
+        <h2 class="mt-3 text-3xl font-medium">{{ activeTab==='subscription' ? t('payment.tabSubscribe') : t('payment.tabTopUp') }}</h2>
+      </header>
       <div v-if="loading" class="flex items-center justify-center py-20">
         <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>
       </div>
@@ -583,6 +587,7 @@ const rechargeBonusMode = computed(() => normalizeRechargeBonusMode(checkout.val
 // Adaptive grid: center single card, 2-col for 2 plans, 3-col for 3+
 const planGridClass = computed(() => {
   const n = checkout.value.plans.length
+  if (n >= 4) return 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
   if (n <= 2) return 'grid grid-cols-1 gap-5 sm:grid-cols-2'
   return 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
 })
@@ -1205,7 +1210,9 @@ onMounted(async () => {
     // Handle renewal navigation: ?tab=subscription&group=123 (ignored when subscriptions are disabled)
     if (route.query.tab === 'subscription' && subscriptionEnabled.value) {
       activeTab.value = 'subscription'
-      if (route.query.group) {
+      if (route.query.plan && paymentPhase.value === 'select' && !hasWechatResumeQuery(route.query)) {
+        selectedPlan.value = checkout.value.plans.find(plan => plan.id === Number(route.query.plan)) ?? null
+      } else if (route.query.group) {
         const groupId = Number(route.query.group)
         const groupPlans = checkout.value.plans.filter(p => p.group_id === groupId)
         if (groupPlans.length === 1) {

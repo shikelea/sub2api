@@ -1,18 +1,18 @@
 <template>
   <div
     :class="[
-      'group relative flex flex-col overflow-hidden rounded-2xl border transition-all',
+      'plan-tile group relative flex flex-col overflow-hidden rounded-2xl border transition-all',
       'hover:shadow-xl hover:-translate-y-0.5',
       borderClass,
       'bg-white dark:bg-dark-800',
     ]"
   >
-    <!-- Colored top accent bar -->
-    <div :class="['h-1.5', accentClass]" />
+
+    <div class="plan-art"><span></span></div>
 
     <div class="flex flex-1 flex-col p-4">
       <!-- Header: name + badge + price -->
-      <div class="mb-3 flex items-start justify-between gap-2">
+      <div class="mb-3 flex flex-col items-center gap-3 text-center">
         <div class="min-w-0 flex-1">
           <h3
             :title="plan.name"
@@ -24,10 +24,10 @@
             {{ plan.description }}
           </p>
         </div>
-        <div class="shrink-0 text-right">
-          <div class="flex items-baseline gap-1">
+        <div class="shrink-0 text-center">
+          <div class="flex items-baseline justify-center gap-1">
             <span class="text-xs text-gray-400 dark:text-dark-500">{{ planCurrencySymbol }}</span>
-            <span :class="['text-2xl font-extrabold tracking-tight', textClass]">{{ plan.price }}</span>
+            <span :class="['text-3xl font-bold tracking-tight', textClass]">{{ plan.price }}</span>
             <span v-if="plan.currency" class="text-xs font-medium text-gray-400 dark:text-dark-500">{{ plan.currency }}</span>
           </div>
           <div class="flex items-center justify-end gap-1">
@@ -44,12 +44,12 @@
       </div>
 
       <!-- Group quota info (compact) -->
-      <div class="mb-3 grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg bg-gray-50 px-3 py-2 text-xs dark:bg-dark-700/50">
+      <div class="mb-3 grid grid-cols-1 gap-x-3 gap-y-3 rounded-lg bg-gray-50 px-3 py-2 text-xs dark:bg-dark-700/50">
         <div class="flex items-center justify-between">
           <span class="text-gray-400 dark:text-dark-500">{{ t('payment.planCard.rate') }}</span>
           <span class="font-medium text-gray-700 dark:text-gray-300">{{ rateDisplay }}</span>
         </div>
-        <div v-if="hasPeakRate" class="col-span-2 flex items-center justify-between gap-2">
+        <div v-if="hasPeakRate" class="flex items-center justify-between gap-2">
           <span class="text-gray-400 dark:text-dark-500">{{ t('payment.planCard.peakRate') }}</span>
           <span class="text-right font-medium text-amber-700 dark:text-amber-300">{{ peakRateDisplay }}</span>
         </div>
@@ -69,7 +69,7 @@
           <span class="text-gray-400 dark:text-dark-500">{{ t('payment.planCard.quota') }}</span>
           <span class="font-medium text-gray-700 dark:text-gray-300">{{ t('payment.planCard.unlimited') }}</span>
         </div>
-        <div v-if="modelScopeLabels.length > 0" class="col-span-2 flex items-center justify-between">
+        <div v-if="modelScopeLabels.length > 0" class="flex items-center justify-between">
           <span class="text-gray-400 dark:text-dark-500">{{ t('payment.planCard.models') }}</span>
           <div class="flex flex-wrap justify-end gap-1">
             <span v-for="scope in modelScopeLabels" :key="scope"
@@ -114,7 +114,7 @@ import { hasPeakRate as groupHasPeakRate, formatPeakRateWindow, serverTimezoneLa
 import { planValiditySuffix } from './validity'
 import { currencySymbol } from '@/components/payment/currency'
 import {
-  platformAccentBarClass,
+
   platformBadgeLightClass,
   platformBorderClass,
   platformTextClass,
@@ -134,7 +134,7 @@ const isRenewal = computed(() =>
 )
 
 // Derived color classes from central config
-const accentClass = computed(() => platformAccentBarClass(platform.value))
+
 const borderClass = computed(() => platformBorderClass(platform.value))
 const badgeLightClass = computed(() => platformBadgeLightClass(platform.value))
 const textClass = computed(() => platformTextClass(platform.value))
@@ -178,3 +178,6 @@ const modelScopeLabels = computed(() => {
 
 const validitySuffix = computed(() => planValiditySuffix(props.plan, t))
 </script>
+<style scoped>
+.plan-tile{border-color:#8991aa30;background:linear-gradient(#f4f7fc,#fafbfc);padding:10px}.dark .plan-tile{background:#161f30}.plan-art{display:grid;place-items:center;height:78px;background:radial-gradient(ellipse,#c6d7ff57,transparent 70%)}.plan-art span{width:42px;height:42px;border-radius:12px;transform:rotate(30deg) skew(-8deg);background:conic-gradient(from 35deg,#b1c2ff,#4e56ff,#dae3ff,#7888ff,#b1c2ff);box-shadow:inset 0 0 9px white,5px 7px 0 #808bff4f,10px 14px 0 #8493fc22}.plan-tile:nth-child(even) .plan-art span{border-radius:50%;transform:rotate(-28deg)}.plan-tile button{background:#fff;color:#151b26;border:1px solid #dce0e6;box-shadow:none}.plan-tile button:hover{background:#14171e;color:#fff}
+</style>

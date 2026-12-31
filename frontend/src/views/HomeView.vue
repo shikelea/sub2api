@@ -12,6 +12,7 @@
     <div v-else v-html="homeContent"></div>
   </div>
 
+  <PortalHome v-else-if="!compactHomeEnabled && standalone" />
   <!-- Compact Home Page -->
   <div
     v-else-if="compactHomeEnabled"
@@ -494,6 +495,8 @@
 </template>
 
 <script setup lang="ts">
+import PortalHome from '@/portal/PortalHome.vue'
+const standalone = import.meta.env.MODE === 'standalone' || import.meta.env.MODE === 'development'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore, useAppStore } from '@/stores'

@@ -23,6 +23,9 @@
 
       <!-- Right: Announcements + Docs + Language + Subscriptions + Balance + User Dropdown -->
       <div class="flex min-w-0 items-center gap-1 sm:gap-3">
+        <router-link v-if="!route.path?.startsWith('/admin') && !appStore.backendModeEnabled" to="/home" class="hidden rounded-md p-2 hover:bg-gray-100 dark:hover:bg-dark-700 sm:block" :aria-label="appStore.siteName">
+          <Icon name="home" size="sm" />
+        </router-link>
         <!-- Announcement Bell -->
         <AnnouncementBell v-if="user" />
 
@@ -278,7 +281,7 @@ const user = computed(() => authStore.user)
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const contactInfo = computed(() => appStore.contactInfo)
-const docUrl = computed(() => sanitizeUrl(appStore.docUrl))
+const docUrl = computed(() => sanitizeUrl(appStore.docUrl) || '/docs/intro')
 const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
 const avatarUrl = computed(() => user.value?.avatar_url?.trim() || '')
 const availableBalance = computed(() => Number(user.value?.balance || 0))

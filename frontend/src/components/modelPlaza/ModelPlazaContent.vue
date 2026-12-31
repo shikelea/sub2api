@@ -1,8 +1,11 @@
 <template>
-  <div class="space-y-5">
+  <ModelDetail v-if="model && response && !loading && !error" :name="model" :groups="response.groups" />
+  <div v-else class="space-y-5">
     <!-- 页头(独立形态下展示标题;后台形态 AppHeader 已有页面标题) -->
     <div v-if="!embedded">
-      <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">{{ t('modelPlaza.title') }}</h1>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">
+        {{ tr('模型市场', 'Model market') }}
+      </h1>
       <p class="mt-1.5 text-sm text-gray-500 dark:text-dark-400">{{ t('modelPlaza.description') }}</p>
     </div>
 
@@ -14,17 +17,16 @@
     ></div>
 
     <!-- 未登录提示 -->
-    <p
-      v-if="!isAuthenticated"
-      class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-dark-500"
-    >
+    <p v-if="!isAuthenticated" class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-dark-500">
       <Icon name="infoCircle" size="xs" class="h-3.5 w-3.5" />
       {{ t('modelPlaza.anonymousHint') }}
     </p>
 
     <!-- 加载/错误/空 -->
     <div v-if="loading" class="flex min-h-[240px] items-center justify-center">
-      <div class="h-8 w-8 animate-spin rounded-full border-2 border-primary-600/25 border-t-primary-600 dark:border-primary-400/25 dark:border-t-primary-400"></div>
+      <div
+        class="h-8 w-8 animate-spin rounded-full border-2 border-primary-600/25 border-t-primary-600 dark:border-primary-400/25 dark:border-t-primary-400"
+      ></div>
     </div>
     <div
       v-else-if="error"
@@ -34,35 +36,55 @@
     </div>
     <template v-else>
       <!-- 筛选区:平台 → 分组 → 倍率 -->
-      <PlazaFilterBar
-        :platforms="platforms"
-        :groups="groupOptions"
-        :rates="rates"
-        :platform="selectedPlatform"
-        :group-id="selectedGroupId"
-        :rate="selectedRate"
-        :search="searchQuery"
-        @update:platform="selectedPlatform = $event"
-        @update:group-id="selectedGroupId = $event"
-        @update:rate="selectedRate = $event"
-        @update:search="searchQuery = $event"
-      />
+      <div class="plaza-browser" :class="{ 'with-filters': !embedded && view === 'cards' }">
+        <PlazaFilterBar
+          :platforms="platforms"
+          :groups="groupOptions"
+          :rates="rates"
+          :platform="selectedPlatform"
+          :group-id="selectedGroupId"
+          :rate="selectedRate"
+          :search="searchQuery"
+          @update:platform="selectedPlatform = $event"
+          @update:group-id="selectedGroupId = $event"
+          @update:rate="selectedRate = $event"
+          @update:search="searchQuery = $event"
+        />
 
-      <!-- 分组分节的模型清单(默认按生效倍率升序) -->
-      <div v-if="filteredGroups.length > 0" class="space-y-5">
-        <PlazaGroupSection v-for="g in filteredGroups" :key="g.id" :group="g" />
-      </div>
-      <div
-        v-else
-        class="rounded-2xl border border-dashed border-gray-300 px-5 py-12 text-center text-sm text-gray-500 dark:border-dark-600 dark:text-dark-400"
-      >
-        {{ searchActive ? t('modelPlaza.noSearchResult') : t('modelPlaza.empty') }}
+        <!-- 分组分节的模型清单(默认按生效倍率升序) -->
+        <div v-if="filteredGroups.length > 0" class="space-y-5">
+          <div class="flex items-center justify-end gap-1 text-sm">
+            <button
+              v-for="mode in ['cards', 'table']"
+              :key="mode"
+              class="rounded-lg px-4 py-2"
+              :class="view === mode ? 'bg-gray-900 text-white dark:bg-white dark:text-black' : ''"
+              @click="view = mode"
+            >
+              {{ mode === 'cards' ? tr('模型卡片', 'Cards') : tr('分组价目表', 'Pricing table') }}
+            </button>
+          </div>
+          <MarketCards v-if="view === 'cards'" :groups="filteredGroups" />
+          <template v-else
+            ><PlazaGroupSection v-for="g in filteredGroups" :key="g.id" :group="g"
+          /></template>
+        </div>
+        <div
+          v-else
+          class="rounded-2xl border border-dashed border-gray-300 px-5 py-12 text-center text-sm text-gray-500 dark:border-dark-600 dark:text-dark-400"
+        >
+          {{ searchActive ? t('modelPlaza.noSearchResult') : t('modelPlaza.empty') }}
+        </div>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import MarketCards from '@/portal/MarketCards.vue'
+import ModelDetail from '@/portal/ModelDetail.vue'
+import { usePortal } from '@/portal/portal'
+import { useRoute } from 'vue-router'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { marked } from 'marked'
@@ -82,6 +104,10 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const { tr } = usePortal()
+const route = useRoute()
+const model = computed(() => (typeof route.query.model === 'string' ? route.query.model : ''))
+const view = ref(props.embedded ? 'table' : 'cards')
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -104,7 +130,7 @@ function effectiveRate(g: ModelPlazaGroup): number {
 }
 
 const platforms = computed(() =>
-  [...new Set((props.response?.groups ?? []).map((g) => g.platform).filter(Boolean))].sort()
+  [...new Set((props.response?.groups ?? []).map((g) => g.platform).filter(Boolean))].sort(),
 )
 
 const groupOptions = computed(() =>
@@ -112,13 +138,13 @@ const groupOptions = computed(() =>
     id: g.id,
     name: g.name,
     platform: g.platform,
-    rate: effectiveRate(g)
-  }))
+    rate: effectiveRate(g),
+  })),
 )
 
 /** 全量生效倍率;当前组合下不可用的项由 FilterBar 置灰而非隐藏。 */
 const rates = computed(() =>
-  [...new Set((props.response?.groups ?? []).map(effectiveRate))].sort((a, b) => a - b)
+  [...new Set((props.response?.groups ?? []).map(effectiveRate))].sort((a, b) => a - b),
 )
 
 /** 数据刷新后选中的倍率可能不复存在,重置为全部。 */
@@ -147,13 +173,37 @@ const filteredGroups = computed(() => {
       .filter((g) => g.models.length > 0)
   }
   // 专属倍率会改变生效值,不能只依赖后端按默认倍率的排序。
-  return [...groups].sort(
-    (a, b) => effectiveRate(a) - effectiveRate(b) || a.name.localeCompare(b.name)
-  )
+  return [...groups].sort((a, b) => effectiveRate(a) - effectiveRate(b) || a.name.localeCompare(b.name))
 })
 </script>
 
 <style scoped>
+.plaza-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+@media (min-width: 1024px) {
+  .with-filters {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+  .with-filters > :first-child {
+    align-self: start;
+    padding-right: 16px;
+    border-right: 1px solid #8892aa27;
+  }
+  .with-filters > :first-child :deep(.flex.items-start) {
+    display: grid;
+    gap: 10px;
+  }
+  .with-filters > :first-child :deep(div.relative) {
+    width: 100%;
+  }
+  .with-filters > :first-child :deep(span.shrink-0) {
+    width: auto;
+  }
+}
+
 .plaza-description {
   line-height: 1.7;
   overflow-wrap: anywhere;

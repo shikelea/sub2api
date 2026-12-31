@@ -1,0 +1,126 @@
+.portal-console {
+  --sheet: #fff;
+  --frame: #f7f9fc;
+  --edge: #f1f3f6;
+  --ink: #151925;
+  background: var(--frame);
+  color: var(--ink);
+}
+.dark .portal-console {
+  --sheet: #161f30;
+  --frame: #101724;
+  --edge: #212c40;
+  --ink: #eef2ff;
+}
+.portal-console .sidebar,
+.portal-console .glass {
+  background: var(--frame);
+  border: none;
+  box-shadow: none;
+}
+.portal-console .sidebar-header {
+  border: none;
+  padding: 16px;
+  gap: 10px;
+}
+.portal-console .sidebar-logo {
+  box-shadow: none;
+  border-radius: 9px;
+}
+.portal-console .sidebar-nav {
+  padding: 10px;
+}
+.portal-console .sidebar-link {
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.portal-console .sidebar-link-active {
+  background: #8994aa22;
+  color: var(--ink);
+  font-weight: 600;
+}
+.portal-console .sidebar-link svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.portal-console main {
+  background: var(--sheet);
+  border-radius: 16px;
+  margin: 0 14px 14px 0;
+  padding: 22px;
+  min-height: calc(100vh - 80px);
+}
+.portal-console .card {
+  border-radius: 14px;
+  box-shadow: none;
+  border: 1px solid var(--edge);
+  background: var(--sheet);
+}
+.usage-board .card {
+  border: 4px solid var(--edge);
+}
+.usage-board > .grid-cols-2 > .card {
+  position: relative;
+  padding: 14px 12px 0;
+  min-width: 0;
+}
+.usage-board > .grid-cols-2 > .card > div > div:first-child {
+  position: absolute;
+  right: 10px;
+  top: 9px;
+  padding: 6px;
+  background: var(--edge);
+}
+.usage-board > .grid-cols-2 > .card svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ink);
+}
+.usage-board > .grid-cols-2 > .card > div > div:last-child {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.usage-board > .grid-cols-2 p:first-child {
+  padding-right: 24px;
+  min-height: 22px;
+}
+.usage-board > .grid-cols-2 p:nth-child(2) {
+  font-weight: 650;
+  font-size: 22px;
+  color: var(--ink);
+  margin: 8px 0;
+}
+.usage-board > .grid-cols-2 p:last-child {
+  margin: 0 -12px;
+  padding: 9px 12px;
+  background: var(--edge);
+  font-size: 11px;
+}
+.usage-board td,
+.usage-board th {
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+@media (min-width: 1024px) {
+  .portal-console .sidebar:not(.sidebar-narrow) {
+    width: 204px;
+  }
+  .portal-console .console-open {
+    margin-left: 204px;
+  }
+}
+@media (max-width: 768px) {
+  .portal-console main {
+    margin: 0;
+    padding: 12px;
+  }
+  .usage-board > .grid-cols-2 {
+    gap: 6px;
+  }
+  .usage-board > .grid-cols-2 p:nth-child(2) {
+    font-size: 17px;
+  }
+}
