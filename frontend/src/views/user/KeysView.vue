@@ -163,22 +163,10 @@
                 class="-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-gray-100 dark:hover:bg-dark-700"
                 :title="t('keys.clickToChangeGroup')"
               >
-                <GroupBadge
-                  v-if="row.group"
-                  :name="row.group.name"
-                  :platform="row.group.platform"
-                  :subscription-type="row.group.subscription_type"
-                  :rate-multiplier="row.group.rate_multiplier"
-                  :user-rate-multiplier="userGroupRates[row.group.id]"
-                  :peak-rate-enabled="row.group.peak_rate_enabled"
-                  :peak-start="row.group.peak_start"
-                  :peak-end="row.group.peak_end"
-                  :peak-rate-multiplier="row.group.peak_rate_multiplier"
-                />
+                <KeyGroupItem v-if="row.group" compact :group="row.group" :user-rate="userGroupRates[row.group.id]" />
                 <span v-else class="text-sm text-gray-400 dark:text-dark-500">{{
                   t('keys.noGroup')
                 }}</span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('keys.selectGroup') }}</span>
                 <svg
                   class="h-3.5 w-3.5 text-gray-400 opacity-60 transition-opacity group-hover/dropdown:opacity-100"
                   fill="none"
@@ -479,77 +467,80 @@
 
     <!-- Create/Edit Modal -->
     <BaseDialog
+      presentation="editor"
       :show="showCreateModal || showEditModal"
       :title="showEditModal ? t('keys.editKey') : t('keys.createKey')"
       width="normal"
       @close="closeModals"
     >
-      <form id="key-form" @submit.prevent="handleSubmit" class="space-y-5 key-editor">
-        <div>
-          <label class="input-label">{{ t('keys.nameLabel') }}</label>
-          <input
-            v-model="formData.name"
-            type="text"
-            required
-            class="input"
-            :placeholder="t('keys.namePlaceholder')"
-            data-tour="key-form-name"
-          />
-        </div>
+      <form
+        id="key-form"
+        @submit.prevent="handleSubmit"
+        class="key-editor"
+        @invalid.capture="revealInvalidField"
+      >
+        <h4>{{ t('keys.keyBasics') }}</h4>
+        <div class="editor-basics" :class="{ editing: showEditModal }">
+          <div>
+            <label class="input-label" for="key-name">{{ t('keys.nameLabel') }}</label>
+            <input
+              id="key-name"
+              data-initial-focus
+              autocomplete="off"
+              v-model="formData.name"
+              type="text"
+              required
+              class="input"
+              :placeholder="t('keys.namePlaceholder')"
+              data-tour="key-form-name"
+            />
+          </div>
 
+          <div v-if="showEditModal">
+            <label class="input-label">{{ t('keys.statusLabel') }}</label>
+            <Select
+              v-model="formData.status"
+              :options="statusOptions"
+              :placeholder="t('keys.selectStatus')"
+            />
+          </div>
+        </div>
+        <h4>{{ t('keys.keyRouting') }}</h4>
         <fieldset v-if="!showEditModal" data-tour="key-form-provider">
           <legend class="input-label">{{ t('keys.providerLabel') }}</legend>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="provider-list">
             <label
               v-for="provider in createProviderOptions"
               :key="provider.value"
-              class="relative min-w-0 provider-choice"
-              :class="provider.count === 0 ? 'cursor-not-allowed' : 'cursor-pointer'"
+              :class="{ unavailable: !provider.count }"
             >
               <input
+                class="sr-only"
                 type="radio"
                 name="key-provider"
                 :value="provider.value"
                 :checked="createProvider === provider.value"
-                :disabled="provider.count === 0"
-                class="peer sr-only"
+                :disabled="!provider.count"
                 @change="selectCreateProvider(provider.value)"
               />
               <span
-                class="flex h-full flex-col items-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-3 text-center transition-colors peer-checked:border-primary-500 peer-checked:bg-primary-50/60 peer-checked:ring-0 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500 peer-disabled:opacity-40 dark:border-dark-600 dark:bg-dark-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10"
-                :class="provider.count > 0 && 'hover:border-primary-300 dark:hover:border-primary-700'"
-              >
-                <span class="flex h-8 items-center justify-center gap-1.5" aria-hidden="true">
-                  <span
-                    v-for="platform in KEY_GROUP_PROVIDER_ICONS[provider.value]"
-                    :key="platform"
-                    class="flex h-8 w-8 items-center justify-center rounded-lg"
-                    :class="platformBadgeLightClass(platform)"
-                  >
-                    <PlatformIcon :platform="platform" size="lg" />
-                  </span>
-                </span>
-                <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ provider.label }}</span>
-              </span>
-              <span
-                v-if="createProvider === provider.value"
-                class="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-500 text-white"
-                aria-hidden="true"
-              >
-                <Icon name="check" size="xs" :stroke-width="3" />
-              </span>
-            </label>
+                >{{ provider.label }}<small>{{ provider.count }}</small></span
+              ></label
+            >
           </div>
-          <p class="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400" aria-live="polite">
-            {{ groups.length === 0 ? t('common.noGroupsAvailable') : t(`keys.providerHints.${createProvider}`) }}
-          </p>
+          <p v-if="!groups.length" class="input-hint" role="status">{{ t('common.noGroupsAvailable') }}</p>
         </fieldset>
 
         <div>
-          <label class="input-label" for="key-form-group">{{ t('keys.groupLabel') }}</label>
+          <label class="input-label group-title" for="key-form-group"
+            >{{ t('keys.groupLabel')
+            }}<small>{{ t('keys.keyGroupCount', { count: formGroupOptions.length }) }}</small></label
+          >
           <Select
             :key="showEditModal ? 'edit' : createProvider"
             id="key-form-group"
+            class="key-group-field"
+            dropdown-class="key-group-menu"
             :aria-label="t('keys.groupLabel')"
             v-model="formData.group_id"
             :options="formGroupOptions"
@@ -560,441 +551,482 @@
             data-tour="key-form-group"
           >
             <template #selected="{ option }">
-              <GroupBadge
-                v-if="option"
-                :name="(option as unknown as GroupOption).label"
-                :platform="(option as unknown as GroupOption).platform"
-                :subscription-type="(option as unknown as GroupOption).subscriptionType"
-                :rate-multiplier="(option as unknown as GroupOption).rate"
-                :user-rate-multiplier="(option as unknown as GroupOption).userRate"
-                :peak-rate-enabled="(option as unknown as GroupOption).peakRateEnabled"
-                :peak-start="(option as unknown as GroupOption).peakStart"
-                :peak-end="(option as unknown as GroupOption).peakEnd"
-                :peak-rate-multiplier="(option as unknown as GroupOption).peakRateMultiplier"
-              />
+              <KeyGroupItem v-if="option" compact :group="option.group as Group" :user-rate="userGroupRates[Number(option.value)]" />
               <span v-else class="text-gray-400">{{ t('keys.selectGroup') }}</span>
             </template>
             <template #option="{ option, selected }">
-              <GroupOptionItem
-                :name="(option as unknown as GroupOption).label"
-                :platform="(option as unknown as GroupOption).platform"
-                :subscription-type="(option as unknown as GroupOption).subscriptionType"
-                :rate-multiplier="(option as unknown as GroupOption).rate"
-                :user-rate-multiplier="(option as unknown as GroupOption).userRate"
-                :peak-rate-enabled="(option as unknown as GroupOption).peakRateEnabled"
-                :peak-start="(option as unknown as GroupOption).peakStart"
-                :peak-end="(option as unknown as GroupOption).peakEnd"
-                :peak-rate-multiplier="(option as unknown as GroupOption).peakRateMultiplier"
-                :description="(option as unknown as GroupOption).description"
-                :selected="selected"
-              />
+              <KeyGroupItem :group="option.group as Group" :selected="selected" :user-rate="userGroupRates[Number(option.value)]" />
             </template>
           </Select>
         </div>
 
-        <details :open="showEditModal" class="key-options"><summary>{{ t('keys.accessOptions') }}</summary>
-        <div class="space-y-5 pt-5">
-        <div v-if="!showEditModal" class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.customKeyLabel') }}</label>
-            <button
-              type="button"
-              @click="formData.use_custom_key = !formData.use_custom_key"
-              :class="[
-                'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-                formData.use_custom_key ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
-              ]"
-            >
-              <span
-                :class="[
-                  'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                  formData.use_custom_key ? 'translate-x-4' : 'translate-x-0'
-                ]"
-              />
-            </button>
-          </div>
-          <div v-if="formData.use_custom_key">
-            <input
-              v-model="formData.custom_key"
-              type="text"
-              class="input font-mono"
-              :placeholder="t('keys.customKeyPlaceholder')"
-              :class="{ 'border-red-500 dark:border-red-500': customKeyError }"
-            />
-            <p v-if="customKeyError" class="mt-1 text-sm text-red-500">{{ customKeyError }}</p>
-            <p v-else class="input-hint">{{ t('keys.customKeyHint') }}</p>
-          </div>
-        </div>
-
-        <div v-if="showEditModal">
-          <label class="input-label">{{ t('keys.statusLabel') }}</label>
-          <Select
-            v-model="formData.status"
-            :options="statusOptions"
-            :placeholder="t('keys.selectStatus')"
-          />
-        </div>
-
-        <!-- IP Restriction Section -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.ipRestriction') }}</label>
-            <button
-              type="button"
-              @click="formData.enable_ip_restriction = !formData.enable_ip_restriction"
-              :class="[
-                'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-                formData.enable_ip_restriction ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
-              ]"
-            >
-              <span
-                :class="[
-                  'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                  formData.enable_ip_restriction ? 'translate-x-4' : 'translate-x-0'
-                ]"
-              />
-            </button>
-          </div>
-
-          <div v-if="formData.enable_ip_restriction" class="space-y-4 pt-2">
-            <div>
-              <label class="input-label">{{ t('keys.ipWhitelist') }}</label>
-              <textarea
-                v-model="formData.ip_whitelist"
-                rows="3"
-                class="input font-mono text-sm"
-                :placeholder="t('keys.ipWhitelistPlaceholder')"
-              />
-              <p class="input-hint">{{ t('keys.ipWhitelistHint') }}</p>
-            </div>
-
-            <div>
-              <label class="input-label">{{ t('keys.ipBlacklist') }}</label>
-              <textarea
-                v-model="formData.ip_blacklist"
-                rows="3"
-                class="input font-mono text-sm"
-                :placeholder="t('keys.ipBlacklistPlaceholder')"
-              />
-              <p class="input-hint">{{ t('keys.ipBlacklistHint') }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quota Limit Section -->
-        <div class="space-y-3">
-          <label class="input-label">{{ t('keys.quotaLimit') }}</label>
-          <!-- Switch commented out - always show input, 0 = unlimited
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.quotaLimit') }}</label>
-            <button
-              type="button"
-              @click="formData.enable_quota = !formData.enable_quota"
-              :class="[
-                'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-                formData.enable_quota ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
-              ]"
-            >
-              <span
-                :class="[
-                  'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                  formData.enable_quota ? 'translate-x-4' : 'translate-x-0'
-                ]"
-              />
-            </button>
-          </div>
-          -->
-
-          <div class="space-y-4">
-            <div>
-              <div class="relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                <input
-                  v-model.number="formData.quota"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  class="input pl-7"
-                  :placeholder="t('keys.quotaAmountPlaceholder')"
-                />
-              </div>
-              <p class="input-hint">{{ t('keys.quotaAmountHint') }}</p>
-            </div>
-
-            <!-- Quota used display (only in edit mode) -->
-            <div v-if="showEditModal && selectedKey && selectedKey.quota > 0">
-              <label class="input-label">{{ t('keys.quotaUsed') }}</label>
-              <div class="flex items-center gap-2">
-                <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700">
-                  <span class="font-medium text-gray-900 dark:text-white">
-                    ${{ selectedKey.quota_used?.toFixed(4) || '0.0000' }}
-                  </span>
-                  <span class="mx-2 text-gray-400">/</span>
-                  <span class="text-gray-500 dark:text-gray-400">
-                    ${{ selectedKey.quota?.toFixed(2) || '0.00' }}
-                  </span>
+        <h4>{{ t('keys.keyPolicy') }}</h4>
+        <div class="policy-list">
+          <details class="policy-row">
+            <summary>
+              <Icon name="calendar" size="sm" /><span>{{ t('keys.expiration') }}</span
+              ><small>{{
+                formData.enable_expiration && formData.expiration_date
+                  ? formData.expiration_date.replace('T', ' ')
+                  : t('keys.noExpiration')
+              }}</small
+              ><Icon name="chevronDown" size="sm" />
+            </summary>
+            <div class="policy-body space-y-5">
+              <!-- Expiration Section -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="input-label mb-0">{{ t('keys.expiration') }}</label>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="!!formData.enable_expiration"
+                    :aria-label="t('keys.expiration')"
+                    @click="toggleExpiration"
+                    :class="[
+                      'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
+                      formData.enable_expiration ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600',
+                    ]"
+                  >
+                    <span
+                      :class="[
+                        'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                        formData.enable_expiration ? 'translate-x-4' : 'translate-x-0',
+                      ]"
+                    />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  @click="confirmResetQuota"
-                  class="btn btn-secondary text-sm"
-                  :title="t('keys.resetQuotaUsed')"
-                >
-                  {{ t('keys.reset') }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Rate Limit Section -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.rateLimitSection') }}</label>
-            <button
-              type="button"
-              @click="formData.enable_rate_limit = !formData.enable_rate_limit"
-              :class="[
-                'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-                formData.enable_rate_limit ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
-              ]"
-            >
-              <span
-                :class="[
-                  'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                  formData.enable_rate_limit ? 'translate-x-4' : 'translate-x-0'
-                ]"
-              />
-            </button>
-          </div>
+                <div v-if="formData.enable_expiration" class="space-y-4 pt-2">
+                  <!-- Quick select buttons (for both create and edit mode) -->
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      v-for="days in ['7', '30', '90']"
+                      :key="days"
+                      type="button"
+                      @click="setExpirationDays(parseInt(days))"
+                      :class="[
+                        'rounded-lg px-3 py-1.5 text-sm transition-colors',
+                        formData.expiration_preset === days
+                          ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600',
+                      ]"
+                    >
+                      {{ showEditModal ? t('keys.extendDays', { days }) : t('keys.expiresInDays', { days }) }}
+                    </button>
+                    <button
+                      type="button"
+                      @click="formData.expiration_preset = 'custom'"
+                      :class="[
+                        'rounded-lg px-3 py-1.5 text-sm transition-colors',
+                        formData.expiration_preset === 'custom'
+                          ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600',
+                      ]"
+                    >
+                      {{ t('keys.customDate') }}
+                    </button>
+                  </div>
 
-          <div v-if="formData.enable_rate_limit" class="space-y-4 pt-2">
-            <p class="input-hint -mt-2">{{ t('keys.rateLimitHint') }}</p>
-            <!-- 5-Hour Limit -->
-            <div>
-              <label class="input-label">{{ t('keys.rateLimit5h') }}</label>
-              <div class="relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                <input
-                  v-model.number="formData.rate_limit_5h"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  class="input pl-7"
-                  :placeholder="'0'"
-                />
-              </div>
-              <!-- Usage info (edit mode only) -->
-              <div v-if="showEditModal && selectedKey && selectedKey.rate_limit_5h > 0" class="mt-2">
-                <div class="flex items-center gap-2">
-                  <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700 text-sm">
-                    <span :class="[
-                      'font-medium',
-                      selectedKey.usage_5h >= selectedKey.rate_limit_5h ? 'text-red-500' :
-                      selectedKey.usage_5h >= selectedKey.rate_limit_5h * 0.8 ? 'text-yellow-500' :
-                      'text-gray-900 dark:text-white'
-                    ]">
-                      ${{ selectedKey.usage_5h?.toFixed(4) || '0.0000' }}
-                    </span>
-                    <span class="mx-2 text-gray-400">/</span>
-                    <span class="text-gray-500 dark:text-gray-400">
-                      ${{ selectedKey.rate_limit_5h?.toFixed(2) || '0.00' }}
+                  <!-- Date picker (always show for precise adjustment) -->
+                  <div>
+                    <label class="input-label">{{ t('keys.expirationDate') }}</label>
+                    <input
+                      v-model="formData.expiration_date"
+                      required
+                      @input="formData.expiration_preset = 'custom'"
+                      type="datetime-local"
+                      class="input"
+                    />
+                    <p class="input-hint">{{ t('keys.expirationDateHint') }}</p>
+                  </div>
+
+                  <!-- Current expiration display (only in edit mode) -->
+                  <div v-if="showEditModal && selectedKey?.expires_at" class="text-sm">
+                    <span class="text-gray-500 dark:text-gray-400">{{ t('keys.currentExpiration') }}: </span>
+                    <span class="font-medium text-gray-900 dark:text-white">
+                      {{ formatDateTime(selectedKey.expires_at) }}
                     </span>
                   </div>
                 </div>
-                <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600">
-                  <div
-                    :class="[
-                      'h-full rounded-full transition-all',
-                      selectedKey.usage_5h >= selectedKey.rate_limit_5h ? 'bg-red-500' :
-                      selectedKey.usage_5h >= selectedKey.rate_limit_5h * 0.8 ? 'bg-yellow-500' :
-                      'bg-green-500'
-                    ]"
-                    :style="{ width: Math.min((selectedKey.usage_5h / selectedKey.rate_limit_5h) * 100, 100) + '%' }"
-                  />
-                </div>
               </div>
             </div>
+          </details>
+          <details class="policy-row">
+            <summary>
+              <Icon name="chartBar" size="sm" /><span>{{ t('keys.keySpending') }}</span
+              ><small>{{
+                formData.quota && formData.quota > 0
+                  ? '$' + formData.quota
+                  : formData.enable_rate_limit
+                    ? t('keys.keyConfigured')
+                    : t('keys.keyDefault')
+              }}</small
+              ><Icon name="chevronDown" size="sm" />
+            </summary>
+            <div class="policy-body space-y-5">
+              <!-- Quota Limit Section -->
+              <div class="space-y-3">
+                <label class="input-label">{{ t('keys.quotaLimit') }}</label>
 
-            <!-- Daily Limit -->
-            <div>
-              <label class="input-label">{{ t('keys.rateLimit1d') }}</label>
-              <div class="relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                <input
-                  v-model.number="formData.rate_limit_1d"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  class="input pl-7"
-                  :placeholder="'0'"
-                />
-              </div>
-              <!-- Usage info (edit mode only) -->
-              <div v-if="showEditModal && selectedKey && selectedKey.rate_limit_1d > 0" class="mt-2">
-                <div class="flex items-center gap-2">
-                  <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700 text-sm">
-                    <span :class="[
-                      'font-medium',
-                      selectedKey.usage_1d >= selectedKey.rate_limit_1d ? 'text-red-500' :
-                      selectedKey.usage_1d >= selectedKey.rate_limit_1d * 0.8 ? 'text-yellow-500' :
-                      'text-gray-900 dark:text-white'
-                    ]">
-                      ${{ selectedKey.usage_1d?.toFixed(4) || '0.0000' }}
-                    </span>
-                    <span class="mx-2 text-gray-400">/</span>
-                    <span class="text-gray-500 dark:text-gray-400">
-                      ${{ selectedKey.rate_limit_1d?.toFixed(2) || '0.00' }}
-                    </span>
+                <div class="space-y-4">
+                  <div>
+                    <div class="relative">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                      <input
+                        v-model.number="formData.quota"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        class="input pl-7"
+                        :placeholder="t('keys.quotaAmountPlaceholder')"
+                      />
+                    </div>
+                    <p class="input-hint">{{ t('keys.quotaAmountHint') }}</p>
+                  </div>
+
+                  <!-- Quota used display (only in edit mode) -->
+                  <div v-if="showEditModal && selectedKey && selectedKey.quota > 0">
+                    <label class="input-label">{{ t('keys.quotaUsed') }}</label>
+                    <div class="flex items-center gap-2">
+                      <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700">
+                        <span class="font-medium text-gray-900 dark:text-white">
+                          ${{ selectedKey.quota_used?.toFixed(4) || '0.0000' }}
+                        </span>
+                        <span class="mx-2 text-gray-400">/</span>
+                        <span class="text-gray-500 dark:text-gray-400">
+                          ${{ selectedKey.quota?.toFixed(2) || '0.00' }}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        @click="confirmResetQuota"
+                        class="btn btn-secondary text-sm"
+                        :title="t('keys.resetQuotaUsed')"
+                      >
+                        {{ t('keys.reset') }}
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600">
-                  <div
-                    :class="[
-                      'h-full rounded-full transition-all',
-                      selectedKey.usage_1d >= selectedKey.rate_limit_1d ? 'bg-red-500' :
-                      selectedKey.usage_1d >= selectedKey.rate_limit_1d * 0.8 ? 'bg-yellow-500' :
-                      'bg-green-500'
-                    ]"
-                    :style="{ width: Math.min((selectedKey.usage_1d / selectedKey.rate_limit_1d) * 100, 100) + '%' }"
-                  />
-                </div>
               </div>
-            </div>
 
-            <!-- 7-Day Limit -->
-            <div>
-              <label class="input-label">{{ t('keys.rateLimit7d') }}</label>
-              <div class="relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                <input
-                  v-model.number="formData.rate_limit_7d"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  class="input pl-7"
-                  :placeholder="'0'"
-                />
-              </div>
-              <!-- Usage info (edit mode only) -->
-              <div v-if="showEditModal && selectedKey && selectedKey.rate_limit_7d > 0" class="mt-2">
-                <div class="flex items-center gap-2">
-                  <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700 text-sm">
-                    <span :class="[
-                      'font-medium',
-                      selectedKey.usage_7d >= selectedKey.rate_limit_7d ? 'text-red-500' :
-                      selectedKey.usage_7d >= selectedKey.rate_limit_7d * 0.8 ? 'text-yellow-500' :
-                      'text-gray-900 dark:text-white'
-                    ]">
-                      ${{ selectedKey.usage_7d?.toFixed(4) || '0.0000' }}
-                    </span>
-                    <span class="mx-2 text-gray-400">/</span>
-                    <span class="text-gray-500 dark:text-gray-400">
-                      ${{ selectedKey.rate_limit_7d?.toFixed(2) || '0.00' }}
-                    </span>
+              <!-- Rate Limit Section -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="input-label mb-0">{{ t('keys.rateLimitSection') }}</label>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="!!formData.enable_rate_limit"
+                    :aria-label="t('keys.rateLimitSection')"
+                    @click="formData.enable_rate_limit = !formData.enable_rate_limit"
+                    :class="[
+                      'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
+                      formData.enable_rate_limit ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600',
+                    ]"
+                  >
+                    <span
+                      :class="[
+                        'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                        formData.enable_rate_limit ? 'translate-x-4' : 'translate-x-0',
+                      ]"
+                    />
+                  </button>
+                </div>
+
+                <div v-if="formData.enable_rate_limit" class="space-y-4 pt-2">
+                  <p class="input-hint -mt-2">{{ t('keys.rateLimitHint') }}</p>
+                  <!-- 5-Hour Limit -->
+                  <div>
+                    <label class="input-label">{{ t('keys.rateLimit5h') }}</label>
+                    <div class="relative">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                      <input
+                        v-model.number="formData.rate_limit_5h"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        class="input pl-7"
+                        :placeholder="'0'"
+                      />
+                    </div>
+                    <!-- Usage info (edit mode only) -->
+                    <div v-if="showEditModal && selectedKey && selectedKey.rate_limit_5h > 0" class="mt-2">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700 text-sm">
+                          <span
+                            :class="[
+                              'font-medium',
+                              selectedKey.usage_5h >= selectedKey.rate_limit_5h
+                                ? 'text-red-500'
+                                : selectedKey.usage_5h >= selectedKey.rate_limit_5h * 0.8
+                                  ? 'text-yellow-500'
+                                  : 'text-gray-900 dark:text-white',
+                            ]"
+                          >
+                            ${{ selectedKey.usage_5h?.toFixed(4) || '0.0000' }}
+                          </span>
+                          <span class="mx-2 text-gray-400">/</span>
+                          <span class="text-gray-500 dark:text-gray-400">
+                            ${{ selectedKey.rate_limit_5h?.toFixed(2) || '0.00' }}
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600"
+                      >
+                        <div
+                          :class="[
+                            'h-full rounded-full transition-all',
+                            selectedKey.usage_5h >= selectedKey.rate_limit_5h
+                              ? 'bg-red-500'
+                              : selectedKey.usage_5h >= selectedKey.rate_limit_5h * 0.8
+                                ? 'bg-yellow-500'
+                                : 'bg-green-500',
+                          ]"
+                          :style="{
+                            width:
+                              Math.min((selectedKey.usage_5h / selectedKey.rate_limit_5h) * 100, 100) + '%',
+                          }"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Daily Limit -->
+                  <div>
+                    <label class="input-label">{{ t('keys.rateLimit1d') }}</label>
+                    <div class="relative">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                      <input
+                        v-model.number="formData.rate_limit_1d"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        class="input pl-7"
+                        :placeholder="'0'"
+                      />
+                    </div>
+                    <!-- Usage info (edit mode only) -->
+                    <div v-if="showEditModal && selectedKey && selectedKey.rate_limit_1d > 0" class="mt-2">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700 text-sm">
+                          <span
+                            :class="[
+                              'font-medium',
+                              selectedKey.usage_1d >= selectedKey.rate_limit_1d
+                                ? 'text-red-500'
+                                : selectedKey.usage_1d >= selectedKey.rate_limit_1d * 0.8
+                                  ? 'text-yellow-500'
+                                  : 'text-gray-900 dark:text-white',
+                            ]"
+                          >
+                            ${{ selectedKey.usage_1d?.toFixed(4) || '0.0000' }}
+                          </span>
+                          <span class="mx-2 text-gray-400">/</span>
+                          <span class="text-gray-500 dark:text-gray-400">
+                            ${{ selectedKey.rate_limit_1d?.toFixed(2) || '0.00' }}
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600"
+                      >
+                        <div
+                          :class="[
+                            'h-full rounded-full transition-all',
+                            selectedKey.usage_1d >= selectedKey.rate_limit_1d
+                              ? 'bg-red-500'
+                              : selectedKey.usage_1d >= selectedKey.rate_limit_1d * 0.8
+                                ? 'bg-yellow-500'
+                                : 'bg-green-500',
+                          ]"
+                          :style="{
+                            width:
+                              Math.min((selectedKey.usage_1d / selectedKey.rate_limit_1d) * 100, 100) + '%',
+                          }"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 7-Day Limit -->
+                  <div>
+                    <label class="input-label">{{ t('keys.rateLimit7d') }}</label>
+                    <div class="relative">
+                      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                      <input
+                        v-model.number="formData.rate_limit_7d"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        class="input pl-7"
+                        :placeholder="'0'"
+                      />
+                    </div>
+                    <!-- Usage info (edit mode only) -->
+                    <div v-if="showEditModal && selectedKey && selectedKey.rate_limit_7d > 0" class="mt-2">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700 text-sm">
+                          <span
+                            :class="[
+                              'font-medium',
+                              selectedKey.usage_7d >= selectedKey.rate_limit_7d
+                                ? 'text-red-500'
+                                : selectedKey.usage_7d >= selectedKey.rate_limit_7d * 0.8
+                                  ? 'text-yellow-500'
+                                  : 'text-gray-900 dark:text-white',
+                            ]"
+                          >
+                            ${{ selectedKey.usage_7d?.toFixed(4) || '0.0000' }}
+                          </span>
+                          <span class="mx-2 text-gray-400">/</span>
+                          <span class="text-gray-500 dark:text-gray-400">
+                            ${{ selectedKey.rate_limit_7d?.toFixed(2) || '0.00' }}
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600"
+                      >
+                        <div
+                          :class="[
+                            'h-full rounded-full transition-all',
+                            selectedKey.usage_7d >= selectedKey.rate_limit_7d
+                              ? 'bg-red-500'
+                              : selectedKey.usage_7d >= selectedKey.rate_limit_7d * 0.8
+                                ? 'bg-yellow-500'
+                                : 'bg-green-500',
+                          ]"
+                          :style="{
+                            width:
+                              Math.min((selectedKey.usage_7d / selectedKey.rate_limit_7d) * 100, 100) + '%',
+                          }"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Reset Rate Limit button (edit mode only) -->
+                  <div
+                    v-if="
+                      showEditModal &&
+                      selectedKey &&
+                      (selectedKey.rate_limit_5h > 0 ||
+                        selectedKey.rate_limit_1d > 0 ||
+                        selectedKey.rate_limit_7d > 0)
+                    "
+                  >
+                    <button type="button" @click="confirmResetRateLimit" class="btn btn-secondary text-sm">
+                      {{ t('keys.resetRateLimitUsage') }}
+                    </button>
                   </div>
                 </div>
-                <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600">
-                  <div
+              </div>
+            </div>
+          </details>
+          <details class="policy-row">
+            <summary>
+              <Icon name="shield" size="sm" /><span>{{ t('keys.keyAccess') }}</span
+              ><small>{{
+                formData.enable_ip_restriction || formData.use_custom_key
+                  ? t('keys.keyConfigured')
+                  : showEditModal
+                    ? t('keys.keyStandard')
+                    : t('keys.keyAutomatic')
+              }}</small
+              ><Icon name="chevronDown" size="sm" />
+            </summary>
+            <div class="policy-body space-y-5">
+              <div v-if="!showEditModal" class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="input-label mb-0">{{ t('keys.customKeyLabel') }}</label>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="!!formData.use_custom_key"
+                    :aria-label="t('keys.customKeyLabel')"
+                    @click="formData.use_custom_key = !formData.use_custom_key"
                     :class="[
-                      'h-full rounded-full transition-all',
-                      selectedKey.usage_7d >= selectedKey.rate_limit_7d ? 'bg-red-500' :
-                      selectedKey.usage_7d >= selectedKey.rate_limit_7d * 0.8 ? 'bg-yellow-500' :
-                      'bg-green-500'
+                      'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
+                      formData.use_custom_key ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600',
                     ]"
-                    :style="{ width: Math.min((selectedKey.usage_7d / selectedKey.rate_limit_7d) * 100, 100) + '%' }"
+                  >
+                    <span
+                      :class="[
+                        'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                        formData.use_custom_key ? 'translate-x-4' : 'translate-x-0',
+                      ]"
+                    />
+                  </button>
+                </div>
+                <div v-if="formData.use_custom_key">
+                  <input
+                    v-model="formData.custom_key"
+                    required
+                    autocomplete="off"
+                    type="text"
+                    class="input font-mono"
+                    :placeholder="t('keys.customKeyPlaceholder')"
+                    :class="{ 'border-red-500 dark:border-red-500': customKeyError }"
                   />
+                  <p v-if="customKeyError" class="mt-1 text-sm text-red-500">{{ customKeyError }}</p>
+                  <p v-else class="input-hint">{{ t('keys.customKeyHint') }}</p>
+                </div>
+              </div>
+
+              <!-- IP Restriction Section -->
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="input-label mb-0">{{ t('keys.ipRestriction') }}</label>
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="!!formData.enable_ip_restriction"
+                    :aria-label="t('keys.ipRestriction')"
+                    @click="formData.enable_ip_restriction = !formData.enable_ip_restriction"
+                    :class="[
+                      'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
+                      formData.enable_ip_restriction ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600',
+                    ]"
+                  >
+                    <span
+                      :class="[
+                        'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                        formData.enable_ip_restriction ? 'translate-x-4' : 'translate-x-0',
+                      ]"
+                    />
+                  </button>
+                </div>
+
+                <div v-if="formData.enable_ip_restriction" class="space-y-4 pt-2">
+                  <div>
+                    <label class="input-label">{{ t('keys.ipWhitelist') }}</label>
+                    <textarea
+                      v-model="formData.ip_whitelist"
+                      rows="3"
+                      class="input font-mono text-sm"
+                      :placeholder="t('keys.ipWhitelistPlaceholder')"
+                    />
+                    <p class="input-hint">{{ t('keys.ipWhitelistHint') }}</p>
+                  </div>
+
+                  <div>
+                    <label class="input-label">{{ t('keys.ipBlacklist') }}</label>
+                    <textarea
+                      v-model="formData.ip_blacklist"
+                      rows="3"
+                      class="input font-mono text-sm"
+                      :placeholder="t('keys.ipBlacklistPlaceholder')"
+                    />
+                    <p class="input-hint">{{ t('keys.ipBlacklistHint') }}</p>
+                  </div>
                 </div>
               </div>
             </div>
-
-            <!-- Reset Rate Limit button (edit mode only) -->
-            <div v-if="showEditModal && selectedKey && (selectedKey.rate_limit_5h > 0 || selectedKey.rate_limit_1d > 0 || selectedKey.rate_limit_7d > 0)">
-              <button
-                type="button"
-                @click="confirmResetRateLimit"
-                class="btn btn-secondary text-sm"
-              >
-                {{ t('keys.resetRateLimitUsage') }}
-              </button>
-            </div>
-          </div>
+          </details>
         </div>
-
-        <!-- Expiration Section -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.expiration') }}</label>
-            <button
-              type="button"
-              @click="formData.enable_expiration = !formData.enable_expiration"
-              :class="[
-                'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-                formData.enable_expiration ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
-              ]"
-            >
-              <span
-                :class="[
-                  'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                  formData.enable_expiration ? 'translate-x-4' : 'translate-x-0'
-                ]"
-              />
-            </button>
-          </div>
-
-          <div v-if="formData.enable_expiration" class="space-y-4 pt-2">
-            <!-- Quick select buttons (for both create and edit mode) -->
-            <div class="flex flex-wrap gap-2">
-              <button
-                v-for="days in ['7', '30', '90']"
-                :key="days"
-                type="button"
-                @click="setExpirationDays(parseInt(days))"
-                :class="[
-                  'rounded-lg px-3 py-1.5 text-sm transition-colors',
-                  formData.expiration_preset === days
-                    ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600'
-                ]"
-              >
-                {{ showEditModal ? t('keys.extendDays', { days }) : t('keys.expiresInDays', { days }) }}
-              </button>
-              <button
-                type="button"
-                @click="formData.expiration_preset = 'custom'"
-                :class="[
-                  'rounded-lg px-3 py-1.5 text-sm transition-colors',
-                  formData.expiration_preset === 'custom'
-                    ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600'
-                ]"
-              >
-                {{ t('keys.customDate') }}
-              </button>
-            </div>
-
-            <!-- Date picker (always show for precise adjustment) -->
-            <div>
-              <label class="input-label">{{ t('keys.expirationDate') }}</label>
-              <input
-                v-model="formData.expiration_date"
-                type="datetime-local"
-                class="input"
-              />
-              <p class="input-hint">{{ t('keys.expirationDateHint') }}</p>
-            </div>
-
-            <!-- Current expiration display (only in edit mode) -->
-            <div v-if="showEditModal && selectedKey?.expires_at" class="text-sm">
-              <span class="text-gray-500 dark:text-gray-400">{{ t('keys.currentExpiration') }}: </span>
-              <span class="font-medium text-gray-900 dark:text-white">
-                {{ formatDateTime(selectedKey.expires_at) }}
-              </span>
-            </div>
-          </div>
-        </div>
-        </div>
-        </details>
       </form>
       <template #footer>
         <div class="flex justify-end gap-3">
@@ -1005,15 +1037,10 @@
             form="key-form"
             type="submit"
             :disabled="submitting"
-            class="btn btn-primary !bg-none !px-6"
+            class="btn btn-primary"
             data-tour="key-form-submit"
           >
-            <svg
-              v-if="submitting"
-              class="-ml-1 mr-2 h-4 w-4 animate-spin"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
+            <svg v-if="submitting" class="-ml-1 mr-2 h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
               <circle
                 class="opacity-25"
                 cx="12"
@@ -1028,13 +1055,7 @@
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               ></path>
             </svg>
-            {{
-              submitting
-                ? t('keys.saving')
-                : showEditModal
-                  ? t('common.update')
-                  : t('common.create')
-            }}
+            {{ submitting ? t('keys.saving') : showEditModal ? t('common.update') : t('keys.createKey') }}
           </button>
         </div>
       </template>
@@ -1044,12 +1065,14 @@
       :show="showBulkEditModal"
       :selected-keys="selectedApiKeys"
       :groups="groups"
+      :user-rates="userGroupRates"
       @close="showBulkEditModal = false"
       @updated="handleBulkUpdated"
     />
 
     <!-- Delete Confirmation Dialog -->
     <ConfirmDialog
+      key-action
       :show="showDeleteDialog"
       :title="t('keys.deleteKey')"
       :message="t('keys.deleteConfirmMessage', { name: selectedKey?.name })"
@@ -1062,9 +1085,15 @@
 
     <!-- Reset Quota Confirmation Dialog -->
     <ConfirmDialog
+      key-action
       :show="showResetQuotaDialog"
       :title="t('keys.resetQuotaTitle')"
-      :message="t('keys.resetQuotaConfirmMessage', { name: selectedKey?.name, used: selectedKey?.quota_used?.toFixed(4) })"
+      :message="
+        t('keys.resetQuotaConfirmMessage', {
+          name: selectedKey?.name,
+          used: selectedKey?.quota_used?.toFixed(4),
+        })
+      "
       :confirm-text="t('keys.reset')"
       :cancel-text="t('common.cancel')"
       :danger="true"
@@ -1074,6 +1103,7 @@
 
     <!-- Reset Rate Limit Confirmation Dialog -->
     <ConfirmDialog
+      key-action
       :show="showResetRateLimitDialog"
       :title="t('keys.resetRateLimitTitle')"
       :message="t('keys.resetRateLimitConfirmMessage', { name: selectedKey?.name })"
@@ -1097,8 +1127,11 @@
 
     <!-- CC Switch import options -->
     <BaseDialog
+      presentation="editor"
       :show="pendingCcsRow !== null"
-      :title="t(selectingCodexTransport ? 'keys.ccsClientSelect.transportTitle' : 'keys.ccsClientSelect.title')"
+      :title="
+        t(selectingCodexTransport ? 'keys.ccsClientSelect.transportTitle' : 'keys.ccsClientSelect.title')
+      "
       width="narrow"
       @close="closeCcsClientSelect"
     >
@@ -1106,15 +1139,15 @@
         <p v-if="!selectingCodexTransport" class="text-sm text-gray-600 dark:text-gray-400">
           {{ t('keys.ccsClientSelect.description') }}
         </p>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-3">
           <button
             v-for="option in ccsClientOptions"
             :key="option.clientType"
             type="button"
             @click="handleCcsClientSelect(option.clientType)"
-            class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all"
+            class="client-row"
           >
-            <Icon :name="option.icon" size="xl" class="text-gray-600 dark:text-gray-400" />
+            <Icon :name="option.icon" size="lg" class="text-gray-600 dark:text-gray-400" />
             <span class="font-medium text-gray-900 dark:text-white">{{
               t(`keys.ccsClientSelect.${option.label}`)
             }}</span>
@@ -1138,7 +1171,8 @@
       <div
         v-if="groupSelectorKeyId !== null && dropdownPosition"
         ref="dropdownRef"
-        class="animate-in fade-in slide-in-from-top-2 fixed z-[100000020] w-max max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5 duration-200 sm:min-w-[380px] dark:bg-dark-800 dark:ring-white/10"
+        @keydown.esc.stop="groupSelectorKeyId = null"
+        class="key-group-menu key-quick-menu fixed z-[100000020] overflow-hidden"
         style="pointer-events: auto !important;"
         :style="{
           top: dropdownPosition.top !== undefined ? dropdownPosition.top + 'px' : undefined,
@@ -1167,31 +1201,13 @@
             v-for="option in filteredGroupOptions"
             :key="option.value ?? 'null'"
             @click="changeGroup(selectedKeyForGroup!, option.value)"
-            :class="[
-              'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors',
-              'border-b border-gray-100 last:border-0 dark:border-dark-700',
-              selectedKeyForGroup?.group_id === option.value ||
-              (!selectedKeyForGroup?.group_id && option.value === null)
-                ? 'bg-primary-50 dark:bg-primary-900/20'
-                : 'hover:bg-gray-100 dark:hover:bg-dark-700'
-            ]"
-            :title="option.description || undefined"
+            class="select-option w-full"
+            :aria-pressed="selectedKeyForGroup?.group_id === option.value"
           >
-            <GroupOptionItem
-              :name="option.label"
-              :platform="option.platform"
-              :subscription-type="option.subscriptionType"
-              :rate-multiplier="option.rate"
-              :user-rate-multiplier="option.userRate"
-              :peak-rate-enabled="option.peakRateEnabled"
-              :peak-start="option.peakStart"
-              :peak-end="option.peakEnd"
-              :peak-rate-multiplier="option.peakRateMultiplier"
-              :description="option.description"
-              :selected="
-                selectedKeyForGroup?.group_id === option.value ||
-                (!selectedKeyForGroup?.group_id && option.value === null)
-              "
+            <KeyGroupItem
+              :group="option.group"
+              :user-rate="userGroupRates[option.value]"
+              :selected="selectedKeyForGroup?.group_id === option.value"
             />
           </button>
           <!-- Empty state when search has no results -->
@@ -1205,6 +1221,7 @@
 </template>
 
 <script setup lang="ts">
+import '@/portal/keyPanels.css'
 import KeyGuide from '@/portal/KeyGuide.vue'
 import { brandName } from '@/utils/branding'
 	import { ref, reactive, computed, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
@@ -1229,16 +1246,13 @@ import BulkEditKeysModal from '@/components/keys/BulkEditKeysModal.vue'
 	import Icon from '@/components/icons/Icon.vue'
 	import UseKeyModal from '@/components/keys/UseKeyModal.vue'
 	import EndpointPopover from '@/components/keys/EndpointPopover.vue'
-	import GroupBadge from '@/components/common/GroupBadge.vue'
-	import GroupOptionItem from '@/components/common/GroupOptionItem.vue'
-	import type { ApiKey, Group, PublicSettings, SubscriptionType, GroupPlatform, UpdateApiKeyRequest } from '@/types'
+import KeyGroupItem from '@/components/keys/KeyGroupItem.vue'
+	import type { ApiKey, Group, PublicSettings, UpdateApiKeyRequest } from '@/types'
 import type { Column } from '@/components/common/types'
 import type { BatchApiKeyUsageStats } from '@/api/usage'
 import { formatDateTime } from '@/utils/format'
 import { maskApiKey } from '@/utils/maskApiKey'
-import PlatformIcon from '@/components/common/PlatformIcon.vue'
-import { platformBadgeLightClass } from '@/utils/platformColors'
-import { KEY_GROUP_PROVIDERS, KEY_GROUP_PROVIDER_ICONS, getKeyGroupProvider, type KeyGroupProvider } from '@/utils/keyGroupProviders'
+import { KEY_GROUP_PROVIDERS, getKeyGroupProvider, type KeyGroupProvider } from '@/utils/keyGroupProviders'
 import {
   CC_SWITCH_USAGE_SCRIPT,
   buildCcSwitchImportDeeplink,
@@ -1250,20 +1264,6 @@ const formatDateTimeLocal = (isoDate: string): string => {
   const date = new Date(isoDate)
   const pad = (n: number) => n.toString().padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
-interface GroupOption {
-  value: number
-  label: string
-  description: string | null
-  rate: number
-  userRate: number | null
-  peakRateEnabled: boolean
-  peakStart: string
-  peakEnd: string
-  peakRateMultiplier: number
-  subscriptionType: SubscriptionType
-  platform: GroupPlatform
 }
 
 const appStore = useAppStore()
@@ -1459,6 +1459,13 @@ const setGroupButtonRef = (keyId: number, el: Element | ComponentPublicInstance 
   }
 }
 
+function revealInvalidField(event: Event) {
+  if (event.target instanceof HTMLElement) {
+    const row = event.target.closest('details')
+    if (row) row.open = true
+  }
+}
+
 const formData = ref({
   name: '',
   group_id: null as number | null,
@@ -1546,13 +1553,7 @@ const groupOptions = computed(() =>
     value: group.id,
     label: group.name,
     description: group.description,
-    rate: group.rate_multiplier,
-    userRate: userGroupRates.value[group.id] ?? null,
-    peakRateEnabled: group.peak_rate_enabled,
-    peakStart: group.peak_start,
-    peakEnd: group.peak_end,
-    peakRateMultiplier: group.peak_rate_multiplier,
-    subscriptionType: group.subscription_type,
+    group,
     platform: group.platform
   }))
 )
@@ -1990,6 +1991,12 @@ const confirmResetQuota = () => {
 }
 
 // Set expiration date based on quick select days
+function toggleExpiration() {
+  formData.value.enable_expiration = !formData.value.enable_expiration
+  if (formData.value.enable_expiration && !formData.value.expiration_date)
+    setExpirationDays(30)
+}
+
 const setExpirationDays = (days: number) => {
   formData.value.expiration_preset = days.toString() as '7' | '30' | '90'
   const expDate = new Date()
@@ -2127,65 +2134,3 @@ onUnmounted(() => {
   if (resetTimer) clearInterval(resetTimer)
 })
 </script>
-
-<style scoped>
-.key-editor .input-label {
-  font-weight: 550;
-  font-size: 13px;
-}
-.key-editor .input,
-.key-editor :deep(.select-trigger) {
-  border-radius: 9px;
-  min-height: 42px;
-}
-.provider-choice > input + span {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
-  min-height: 48px;
-  padding: 8px 12px;
-  gap: 9px;
-  border: 1px solid #8883;
-  border-radius: 9px;
-  background: transparent;
-}
-.provider-choice > input:checked + span {
-  background: #8881;
-  border-color: currentColor;
-}
-.provider-choice > input + span > span:first-child {
-  height: 24px;
-}
-.provider-choice > input + span > span:first-child > span {
-  background: none;
-  width: 20px;
-  height: 20px;
-}
-.provider-choice > input + span > span:last-child {
-  font-size: 13px;
-}
-.provider-choice > span:last-child:not(:nth-child(2)) {
-  background: #18181b;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 10px;
-}
-.key-options {
-  border-top: 1px solid #8883;
-  padding-top: 18px;
-}
-.key-options summary {
-  font-size: 13px;
-  font-weight: 550;
-  cursor: pointer;
-}
-.key-options summary::marker {
-  color: #888;
-}
-.key-options button.bg-primary-600 {
-  background: #191a1e;
-}
-.dark .key-options button.bg-primary-600 {
-  background: #aaa;
-}
-</style>

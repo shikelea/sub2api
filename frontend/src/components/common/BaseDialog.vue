@@ -4,6 +4,7 @@
       <div
         v-if="show"
         class="modal-overlay"
+        :class="{ 'key-panel': presentation, 'key-confirm': presentation === 'confirm' }"
         :style="zIndexStyle"
         :aria-labelledby="dialogId"
         role="dialog"
@@ -14,6 +15,7 @@
         <div ref="dialogRef" :class="['modal-content', widthClasses]" @click.stop>
           <!-- Header -->
           <div class="modal-header">
+            <span v-if="presentation" class="panel-symbol"><Icon :name="presentation === 'confirm' ? 'exclamationTriangle' : presentation === 'guide' ? 'terminal' : 'key'" size="md" /></span>
             <h3 :id="dialogId" class="modal-title">
               {{ title }}
             </h3>
@@ -64,6 +66,7 @@ type DialogWidth = 'narrow' | 'normal' | 'wide' | 'extra-wide' | 'full'
 interface Props {
   show: boolean
   title: string
+  presentation?: 'editor' | 'guide' | 'confirm'
   width?: DialogWidth
   closeOnEscape?: boolean
   closeOnClickOutside?: boolean
@@ -111,6 +114,7 @@ const handleClose = () => {
 }
 
 const handleEscape = (event: KeyboardEvent) => {
+  if (props.presentation && (event.defaultPrevented || document.querySelector('.select-dropdown-portal'))) return
   if (props.show && props.closeOnEscape && event.key === 'Escape' && [...openDialogs].pop() === dialogId) {
     emit('close')
   }
@@ -138,7 +142,7 @@ watch(
         modalBodyRef.value.scrollTop = 0
       }
       if (dialogRef.value) {
-        const firstFocusable = dialogRef.value.querySelector<HTMLElement>(
+        const firstFocusable = dialogRef.value.querySelector<HTMLElement>('[data-initial-focus]') ?? dialogRef.value.querySelector<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         )
         firstFocusable?.focus()

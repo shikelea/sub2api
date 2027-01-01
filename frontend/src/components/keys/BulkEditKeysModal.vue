@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog
+  <BaseDialog presentation="editor"
     :show="show"
     :title="t('keys.bulkEdit.title')"
     width="normal"
@@ -8,14 +8,14 @@
     @close="close"
   >
     <form id="bulk-edit-keys-form" class="space-y-5" @submit.prevent="submit">
-      <div class="space-y-1 text-sm">
+      <div class="batch-summary space-y-1 text-sm">
         <p class="font-medium text-gray-900 dark:text-white">
           {{ t('keys.bulkEdit.selectedCount', { count: pendingKeys.length }) }}
         </p>
         <p class="text-gray-500 dark:text-gray-400">{{ t('keys.bulkEdit.hint') }}</p>
       </div>
 
-      <fieldset :disabled="submitting" class="space-y-5">
+      <fieldset :disabled="submitting" class="batch-fields">
         <div class="space-y-2">
           <label class="flex items-center gap-2 text-sm font-medium">
             <input v-model="enabled.group_id" type="checkbox" class="checkbox" data-test="enable-group" />
@@ -30,7 +30,18 @@
             :aria-label="t('keys.groupLabel')"
             searchable
             data-test="group-input"
-          />
+            class="key-group-field"
+            dropdown-class="key-group-menu"
+            :search-placeholder="t('keys.searchGroup')"
+          >
+            <template #selected="{ option }">
+              <KeyGroupItem v-if="option" compact :group="option.group as Group" :user-rate="userRates?.[Number(option.value)]" />
+              <span v-else class="text-gray-400">{{ t('keys.selectGroup') }}</span>
+            </template>
+            <template #option="{ option, selected }">
+              <KeyGroupItem :group="option.group as Group" :selected="selected" :user-rate="userRates?.[Number(option.value)]" />
+            </template>
+          </Select>
         </div>
 
         <div class="space-y-2">
@@ -154,6 +165,7 @@ import { useI18n } from 'vue-i18n'
 import { keysAPI } from '@/api'
 import { useAppStore } from '@/stores/app'
 import BaseDialog from '@/components/common/BaseDialog.vue'
+import KeyGroupItem from './KeyGroupItem.vue'
 import Select from '@/components/common/Select.vue'
 import type { ApiKey, Group, UpdateApiKeyRequest } from '@/types'
 
@@ -166,6 +178,7 @@ const props = defineProps<{
   show: boolean
   selectedKeys: SelectedKey[]
   groups: Group[]
+  userRates?: Record<number, number>
 }>()
 const emit = defineEmits<{
   close: []
@@ -206,7 +219,7 @@ const ipFields: Array<{ key: IPField; label: string }> = [
   { key: 'ip_whitelist', label: 'keys.ipWhitelist' },
   { key: 'ip_blacklist', label: 'keys.ipBlacklist' }
 ]
-const groupOptions = computed(() => props.groups.map((group) => ({ value: group.id, label: group.name })))
+const groupOptions = computed(() => props.groups.map((group) => ({ value: group.id, label: group.name, group })))
 const statusOptions = computed(() => [
   { value: 'active', label: t('keys.enable') },
   { value: 'inactive', label: t('keys.disable') }

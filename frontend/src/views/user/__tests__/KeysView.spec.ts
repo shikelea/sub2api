@@ -680,6 +680,23 @@ describe('user KeysView column settings', () => {
       getAvailableGroups.mockResolvedValue(availableGroups)
     })
 
+    it('keeps expiration when collapsed and reveals invalid policy fields', async () => {
+      const wrapper = await openCreate()
+      const rows = wrapper.findAll('details.policy-row')
+      expect(rows).toHaveLength(3)
+      const expiration = rows[0].element as HTMLDetailsElement
+      expiration.open = true
+      await rows[0].get('[role="switch"]').trigger('click')
+      const summary = rows[0].get('summary')
+      expect(summary.text()).toMatch(/[0-9]{4}-[0-9]{2}-[0-9]{2}/)
+      expiration.open = false
+      const quota = rows[1].get('input[type="number"]')
+      await quota.trigger('invalid')
+      expect((rows[1].element as HTMLDetailsElement).open).toBe(true)
+      expect(expiration.open).toBe(false)
+      expect(summary.text()).toMatch(/[0-9]{4}-[0-9]{2}-[0-9]{2}/)
+    })
+
     it('classifies all configured platforms and retains the complete table filter', async () => {
       const wrapper = await openCreate()
       expect(wrapper.findAll('input[name="key-provider"]')).toHaveLength(4)

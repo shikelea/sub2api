@@ -52,7 +52,7 @@
           v-if="isOpen"
           ref="dropdownRef"
           class="select-dropdown-portal"
-          :class="[instanceId]"
+          :class="[instanceId, dropdownClass]"
           :style="dropdownStyle"
           role="listbox"
           tabindex="-1"
@@ -139,6 +139,7 @@ export interface SelectOption {
 }
 
 interface Props {
+  dropdownClass?: string
   modelValue: string | number | boolean | null | undefined
   options: SelectOption[] | Array<Record<string, unknown>>
   placeholder?: string
