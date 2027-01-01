@@ -9,20 +9,24 @@ const { getDashboardModels, copyToClipboard } = vi.hoisted(() => ({
 vi.mock('@/api/usage', () => ({ getDashboardModels }))
 vi.mock('@/composables/useClipboard', () => ({ useClipboard: () => ({ copyToClipboard }) }))
 vi.mock('./portal', () => ({ usePortal: () => ({
-  auth: { isSimpleMode: false }, settings: { subscription_enabled: false },
+  auth: { isSimpleMode: false }, settings: { subscription_enabled: true },
   base: 'https://example.test/v1', docs: '/docs/intro', tr: (zh: string) => zh,
 }) }))
 
 describe('Personal console', () => {
-  it('uses the configured address and keeps subscriptions hidden when disabled', async () => {
+  it('expands the guide inline with the configured address and no extra links', async () => {
     const view = mount(KeyGuide, { global: { stubs: { RouterLink: true } } })
     expect(view.text()).not.toContain('我的订阅')
+    expect(view.text()).not.toContain('开发文档')
+    expect(view.find('ol').exists()).toBe(false)
     await view.get('button').trigger('click')
     const actions = view.findAll('li button')
     await actions[0].trigger('click')
     expect(view.emitted('create')).toHaveLength(1)
     await actions[1].trigger('click')
     expect(copyToClipboard).toHaveBeenCalledWith('https://example.test/v1')
+    await view.get('button').trigger('click')
+    expect(view.find('ol').exists()).toBe(false)
   })
 
   it('keeps the latest month when an earlier request finishes late', async () => {

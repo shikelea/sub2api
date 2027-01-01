@@ -227,7 +227,7 @@ const mountView = async () => {
   const wrapper = mount(KeysView, {
     global: {
       stubs: {
-        KeyGuide: true,
+        KeyGuide: { template: '<div><slot /></div>' },
         AppLayout: AppLayoutStub,
         TablePageLayout: TablePageLayoutStub,
         DataTable: DataTableStub,
@@ -505,7 +505,7 @@ describe('user KeysView column settings', () => {
     table.vm.$emit('update:selectedKeys', [1])
     await nextTick()
     listKeys.mockResolvedValue({ items: [], total: 0, pages: 0 })
-    await wrapper.get('button[title="Refresh"]').trigger('click')
+    wrapper.findComponent({ name: 'BulkEditKeysModal' }).vm.$emit('updated', [])
     await flushPromises()
     expect(table.props('selectedKeys')).toEqual([])
     wrapper.unmount()
@@ -801,12 +801,12 @@ describe('user KeysView column settings', () => {
       getDashboardApiKeysUsage.mockResolvedValueOnce({
         stats: { 1: { api_key_id: 1, today_actual_cost: 0, total_actual_cost: 12 } },
       })
-      await wrapper.get('button[title="Refresh"]').trigger('click')
+      wrapper.findComponent({ name: 'BulkEditKeysModal' }).vm.$emit('updated', [])
       await flushPromises()
       expect(usage()).toContain('$0.0000')
       expect(usage()).toContain('$12.0000')
 
-      await wrapper.get('button[title="Refresh"]').trigger('click')
+      wrapper.findComponent({ name: 'BulkEditKeysModal' }).vm.$emit('updated', [])
       await flushPromises()
       expect(usage()).not.toContain('$')
       consoleError.mockRestore()

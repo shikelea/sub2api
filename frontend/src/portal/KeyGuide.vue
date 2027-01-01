@@ -2,21 +2,19 @@
 import { ref } from 'vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { usePortal } from './portal'
-const { base, docs, tr, auth, settings } = usePortal()
+const { base, tr, auth } = usePortal()
 const { copyToClipboard } = useClipboard()
 const open = ref(false)
 defineEmits<{ create: [] }>()
 </script>
 <template>
-  <section class="mb-4 rounded-xl bg-gray-50 px-5 py-4 dark:bg-dark-800">
-    <div class="flex flex-wrap items-center gap-4 text-sm">
-      <button class="mr-auto font-semibold" :aria-expanded="open" @click="open = !open">
-        {{ tr('接入指南', 'Quick start') }} {{ open ? '−' : '+' }}
+  <section>
+    <div class="flex items-center justify-between gap-3 text-sm">
+      <button type="button" class="flex items-center gap-2 py-2 font-semibold" :aria-expanded="open" @click="open = !open">
+        {{ tr('接入指南', 'Quick start') }}
+        <span aria-hidden="true" class="text-lg font-normal leading-none">{{ open ? '−' : '+' }}</span>
       </button>
-      <router-link v-if="!auth.isSimpleMode && settings?.subscription_enabled !== false" to="/subscriptions"
-        >{{ tr('我的订阅', 'Subscriptions') }} ↗</router-link
-      >
-      <a :href="docs" target="_blank" rel="noopener noreferrer">{{ tr('开发文档', 'Docs') }} ↗</a>
+      <slot />
     </div>
     <ol v-if="open" class="mt-4 grid gap-4 text-sm md:grid-cols-3">
       <li>
