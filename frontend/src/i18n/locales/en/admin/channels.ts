@@ -242,10 +242,11 @@ export default {
         ruleModelPricing: 'Model Pricing',
          noGroupsInChannel: 'No groups selected in platform tabs above',
          unnamed: 'Unnamed',
-         syncLatestModels: 'Sync Latest Models',
+         syncLatestModels: 'Sync from pricing catalog',
          syncingModels: 'Syncing...',
          syncModelsSuccess: 'Synced {count} new model(s)',
-         syncModelsAlreadyUpToDate: 'Models already up to date',
+         syncModelsEmpty: 'No {platform} models returned. Check that the server loaded the pricing catalog or add models manually.',
+         syncModelsAlreadyUpToDate: 'All returned models are already listed for this platform',
          syncModelsError: 'Failed to sync models'
        }
      },

@@ -478,8 +478,7 @@ const { t, te, locale } = useI18n()
 const isAdmin = computed(() => authStore.isAdmin)
 /** Admins always see RPM/TPM; users honor the hide-throughput system setting. */
 const showThroughput = computed(() => isAdmin.value || !isChannelMonitorThroughputHidden())
-/** Admins always see ranking; users honor the hide-user-ranking system setting. */
-const showUserRanking = computed(() => isAdmin.value || !isChannelMonitorUserRankingHidden())
+const showUserRanking = computed(() => !isChannelMonitorUserRankingHidden())
 
 const ranges = computed(() => [
   { value: '90m' as MonitorRange, label: t('channelMonitorV2.ranges.90m') },

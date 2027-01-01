@@ -242,10 +242,11 @@ export default {
         ruleModelPricing: '模型定价',
         noGroupsInChannel: '上方平台标签页中未选择分组',
         unnamed: '未命名',
-        syncLatestModels: '同步最新模型',
+        syncLatestModels: '从价格目录同步模型',
         syncingModels: '同步中...',
         syncModelsSuccess: '已同步 {count} 个新模型',
-        syncModelsAlreadyUpToDate: '模型列表已是最新',
+        syncModelsEmpty: '价格目录未返回 {platform} 模型，请检查服务端价格文件是否加载成功，或手动添加模型。',
+        syncModelsAlreadyUpToDate: '价格目录返回的模型均已添加到当前平台',
         syncModelsError: '同步模型失败'
       }
     },

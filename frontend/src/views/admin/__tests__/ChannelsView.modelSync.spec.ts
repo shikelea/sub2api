@@ -129,6 +129,26 @@ describe('ChannelsView pricing model sync', () => {
     wrapper.unmount()
   })
 
+  it('reports an empty catalog separately from a fully imported catalog', async () => {
+    const wrapper = mountView()
+    await openDialog(wrapper)
+    await enablePlatform(wrapper, 'openai')
+    const sync = async (models: string[]) => {
+      syncPricingModels.mockResolvedValueOnce({ models })
+      await visibleSyncButtons(wrapper)[0].trigger('click')
+      await flushPromises()
+    }
+    await sync([])
+    expect(showError).toHaveBeenCalledWith('admin.channels.form.syncModelsEmpty')
+    expect(showSuccess).not.toHaveBeenCalled()
+    expect(wrapper.findAll('.pricing-entry')).toHaveLength(0)
+    await sync(['model-a'])
+    await sync(['model-a'])
+    expect(showSuccess).toHaveBeenLastCalledWith('admin.channels.form.syncModelsAlreadyUpToDate')
+    expect(wrapper.findAll('.pricing-entry')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('blocks additional syncs while one request is in flight and adds its models once', async () => {
     let resolveSync!: (value: { models: string[] }) => void
     syncPricingModels.mockReturnValue(new Promise(resolve => { resolveSync = resolve }))

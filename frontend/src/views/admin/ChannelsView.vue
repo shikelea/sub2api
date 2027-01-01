@@ -950,6 +950,10 @@ async function syncLatestModels(sectionIdx: number) {
   syncingPlatform.value = platform
   try {
     const result = await adminAPI.channels.syncPricingModels(platform)
+    if (!result.models?.length) {
+      appStore.showError(t('admin.channels.form.syncModelsEmpty', { platform }))
+      return
+    }
     // Collect all model names already present in this platform's pricing entries
     const existingModels = new Set<string>()
     for (const entry of section.model_pricing) {

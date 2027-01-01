@@ -34,9 +34,9 @@ export default {
           showQuota: 'Show channel usage/balance to users',
           showQuotaHint:
             'When on, quota-mode channel monitors expose the linked account usage windows/balance on the user Channel Status page. Disabled by default; admins always see it.',
-          hideUserRanking: 'Hide user ranking from users',
+          hideUserRanking: 'Hide user rankings',
           hideUserRankingHint:
-            'When on, the user Channel Monitor V2 page hides the user ranking tab and the user API returns no ranking rows. Admins still see the ranking.',
+            'Hide the ranking tab on the Channel Monitor V2 page for everyone, including administrators.',
         },
         availableChannels: {
           title: 'Available Channels',
