@@ -2,13 +2,10 @@
 import ModelChannels from './ModelChannels.vue'
 import PlatformIcon from '@/components/common/PlatformIcon.vue'
 import MyModelTrend from './MyModelTrend.vue'
-import { computed, defineAsyncComponent } from 'vue'
-const ModelPlayground = defineAsyncComponent(() => import('./ModelPlayground.vue'))
+import { computed, ref } from 'vue'
 import type { ModelPlazaGroup } from '@/api/modelPlaza'
 import OfferTable from './OfferTable.vue'
-import { ref } from 'vue'
-const trial = ref(false)
-import { summary, categoryNames, usd } from './marketData'
+import { summary, categoryNames } from './marketData'
 import type { HealthRow } from './modelHealth'
 import { useClipboard } from '@/composables/useClipboard'
 import { usePortal } from './portal'
@@ -16,7 +13,7 @@ const props = defineProps<{
   groups: ModelPlazaGroup[]
   name: string
 }>()
-const { tr, docs, auth, base } = usePortal()
+const { tr, auth, base } = usePortal()
 const { copyToClipboard } = useClipboard()
 const matches = computed(() =>
   props.groups
@@ -42,31 +39,9 @@ const info = computed(() => summary(props.name, matches.value))
 const overview = computed(() => [
   [tr('模型分类', 'Category'), info.value.categories.map((c) => categoryNames(tr)[c]).join(' / ')],
   [tr('分组倍率', 'Rate range'), info.value.rate],
-  ...(info.value.refIn != null || info.value.refOut != null
-    ? [[tr('基础参考价 / M', 'Base reference / M'), usd(info.value.refIn) + ' / ' + usd(info.value.refOut)]]
-    : []),
-  ...(info.value.input != null || info.value.output != null
-    ? [[tr('标准起价 / M', 'Prices from / M'), usd(info.value.input) + ' / ' + usd(info.value.output)]]
-    : []),
-  ...(info.value.unit != null
-    ? [
-        [
-          info.value.unitMode === 'image'
-            ? tr('每张起价', 'From / image')
-            : tr('每次起价', 'From / request'),
-          usd(info.value.unit),
-        ],
-      ]
-    : []),
 ])
 </script>
 <template>
-  <ModelPlayground
-    v-if="trial && auth.isAuthenticated"
-    :key="name"
-    :initial-model="name"
-    @close="trial = false"
-  />
   <article class="detail">
     <router-link to="/market">← {{ tr('模型市场', 'Model market') }}</router-link>
     <template v-if="matches.length">
@@ -79,16 +54,6 @@ const overview = computed(() => [
             {{ providers.join(' / ') }}
           </div>
         </div>
-        <a :href="docs">{{ tr('API 文档', 'API docs') }} ↗</a
-        ><button
-          v-if="auth.isAuthenticated"
-          class="rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-black"
-          @click="trial = true"
-        >
-          {{ tr('试用模型', 'Try model') }}</button
-        ><router-link v-else :to="{ path: '/login', query: { redirect: $route.fullPath } }">{{
-          tr('登录试用', 'Sign in to try')
-        }}</router-link>
       </header>
       <nav>
         <a href="#overview">{{ tr('介绍', 'Overview') }}</a
@@ -103,14 +68,6 @@ const overview = computed(() => [
       <div class="sheet">
         <section id="overview">
           <h2>{{ tr('模型介绍', 'Model overview') }}</h2>
-          <p v-if="info.input != null || info.output != null">
-            {{
-              tr(
-                '价格按输入 / 输出排列，单位为美元 / 百万 Token。不同分组的计费规则可能不同。',
-                'Prices are input / output in USD per million tokens. Rates vary by group.',
-              )
-            }}
-          </p>
           <dl>
             <div v-for="[key, value] in overview" :key="key">
               <dt>{{ key }}</dt>
@@ -205,15 +162,6 @@ h1 {
   font-size: 22px;
   font-weight: 600;
   margin-bottom: 4px;
-}
-header a {
-  padding: 9px 16px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-}
-header a:last-child {
-  background: var(--ink);
-  color: var(--paper);
 }
 nav {
   gap: 28px;

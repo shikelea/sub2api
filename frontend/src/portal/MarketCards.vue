@@ -8,7 +8,6 @@ import { useModelHealth, tone } from './modelHealth'
 import { summary, categoryNames, usd } from './marketData'
 import { useClipboard } from '@/composables/useClipboard'
 const props = defineProps<{ groups: ModelPlazaGroup[] }>()
-defineEmits<{ table: [] }>()
 const { tr, auth } = usePortal()
 const { copyToClipboard } = useClipboard()
 const { enabled, rows, loading, failed, refresh, label } = useModelHealth()
@@ -75,7 +74,11 @@ const results = computed(() => {
     list.sort((a, b) => (a.offers[0]?.rate ?? Infinity) - (b.offers[0]?.rate ?? Infinity))
   return list
 })
+watch(() => props.groups, (groups) => {
+  if (group.value && !groups.some((g) => String(g.id) === group.value)) group.value = ''
+})
 watch(group, () => {
+  limit.value = 24
   selectedVendors.value = []
   filter.value = 'all'
 })
@@ -96,6 +99,18 @@ function reset() {
         <strong>{{ tr('筛选', 'Filters') }}</strong
         ><button @click="reset">{{ tr('重置', 'Reset') }}</button>
       </div>
+      <details open class="group-list">
+        <summary>{{ tr('分组', 'Groups') }}</summary>
+        <label :class="{ chosen: !group }">
+          <input type="radio" v-model="group" value="" name="market-group" />
+          {{ tr('全部分组', 'All groups') }}
+        </label>
+        <label v-for="g in groups" :key="g.id" :class="{ chosen: group === String(g.id) }">
+          <input type="radio" v-model="group" :value="String(g.id)" name="market-group" />
+          <span>{{ g.name }}</span>
+          <small>×{{ g.user_rate_multiplier ?? g.rate_multiplier }}</small>
+        </label>
+      </details>
       <details open>
         <summary>{{ tr('厂商', 'Providers') }}</summary>
         <label v-for="p in platforms" :key="p"
@@ -105,19 +120,6 @@ function reset() {
           />{{ p }}<small>{{ items.filter((x) => x.platforms.has(p)).length }}</small></label
         >
       </details>
-      <Select
-        v-if="groups.length"
-        class="max-w-[230px]"
-        v-model="group"
-        :aria-label="tr('计费分组', 'Group')"
-        :options="[
-          { value: '', label: tr('全部分组', 'All groups') },
-          ...groups.map((g) => ({
-            value: String(g.id),
-            label: g.name + ' · ×' + (g.user_rate_multiplier ?? g.rate_multiplier),
-          })),
-        ]"
-      />
     </aside>
     <section class="min-w-0">
       <header class="line">
@@ -138,7 +140,7 @@ function reset() {
             { value: 'input', label: tr('输入价格升序', 'Input price') },
             { value: 'rate', label: tr('倍率升序', 'Multiplier') },
           ]"
-        /><button @click="$emit('table')">{{ tr('分组价目表', 'Group pricing') }}</button>
+        />
       </header>
       <nav :aria-label="tr('模型分类', 'Model category')">
         <button
@@ -326,8 +328,13 @@ small {
   color: var(--muted);
   font-size: 12px;
 }
+.group-list { width: 100%; }
+.group-list span { overflow-wrap: anywhere; }
+.group-list .chosen { color: var(--ink); font-weight: 600; }
+aside input[type='radio'],
 input[type='checkbox'] {
-  accent-color: #171d27;
+  accent-color: var(--ink);
+  flex: none;
   width: 14px;
   height: 14px;
   cursor: pointer;
@@ -538,14 +545,14 @@ footer a {
     margin: 0 0 5px;
   }
   details[open] label {
+    max-width: 100%;
     display: inline-flex;
     padding: 4px;
     gap: 5px;
     font-size: 12px;
   }
-  details[open]:last-of-type {
-    white-space: nowrap;
-    overflow-x: auto;
+  details[open] {
+    width: 100%;
   }
   h1 {
     width: 100%;

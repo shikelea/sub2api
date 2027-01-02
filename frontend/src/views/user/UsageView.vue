@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <div class="space-y-4">
+    <div class="usage-page space-y-4">
       <div class="card p-4 sm:p-5 log-controls">
         <div class="grid min-w-0 gap-4">
           <div v-if="activeTab === 'errors'" class="log-filters grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4 [&>div]:!min-w-0">
@@ -60,30 +60,15 @@
               <label class="input-label">{{ t('admin.usage.group') }}</label>
               <Select v-model="filters.group_id" :options="groupOptions" searchable @change="applyFilters" />
             </div>
-            <div class="w-full sm:w-auto sm:min-w-[180px]">
-              <label class="input-label">{{ t('usage.type') }}</label>
-              <Select v-model="filters.request_type" :options="requestTypeOptions" @change="applyFilters" />
-            </div>
-            <div class="w-full sm:w-auto sm:min-w-[180px]">
-              <label class="input-label">{{ t('usage.compactionFilter') }}</label>
-              <Select v-model="filters.native_compaction_v2" :options="compactionOptions" @change="applyFilters" />
-            </div>
-            <div v-if="subscriptionFeatureEnabled" class="w-full sm:w-auto sm:min-w-[200px]">
-              <label class="input-label">{{ t('admin.usage.billingType') }}</label>
-              <Select v-model="filters.billing_type" :options="billingTypeOptions" @change="applyFilters" />
-            </div>
-            <div class="w-full sm:w-auto sm:min-w-[200px]">
-              <label class="input-label">{{ t('admin.usage.billingMode') }}</label>
-              <Select v-model="filters.billing_mode" :options="billingModeOptions" @change="applyFilters" />
-            </div>
           </div>
 
           <div class="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
             <span v-if="activeTab === 'usage'" class="mr-auto text-sm font-medium">{{ t('nav.usage') }} · {{ pagination.total.toLocaleString() }}</span>
-            <div class="relative" ref="columnDropdownRef">
+            <div class="relative" ref="columnDropdownRef" @keydown.esc="showColumnDropdown = false">
               <button
                 type="button"
                 data-testid="usage-column-settings"
+                :aria-expanded="showColumnDropdown"
                 @click="showColumnDropdown = !showColumnDropdown"
                 class="btn btn-secondary px-2 md:px-3"
                 :title="t('admin.users.columnSettings')"
@@ -93,7 +78,7 @@
               </button>
               <div
                 v-if="showColumnDropdown"
-                class="absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
+                class="column-menu absolute right-0 top-full z-50 mt-2 max-h-80 w-48 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
               >
                 <button
                   v-for="col in currentToggleableColumns"
@@ -101,18 +86,16 @@
                   type="button"
                   :data-testid="`usage-column-toggle-${col.key}`"
                   @click="toggleCurrentColumn(col.key)"
-                  class="flex w-full items-center justify-between px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
+                  :aria-pressed="isCurrentColumnVisible(col.key)"
+                  class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 >
                   <span>{{ col.label }}</span>
-                  <Icon v-if="isCurrentColumnVisible(col.key)" name="check" size="sm" class="text-primary-500" />
+                  <Icon v-if="isCurrentColumnVisible(col.key)" name="check" size="sm" class="text-zinc-900 dark:text-white" />
                 </button>
               </div>
             </div>
             <button v-if="activeTab !== 'errors'" type="button" @click="exportToCSV" :disabled="exporting" class="btn btn-secondary">
               {{ exporting ? t('usage.exporting') : t('usage.exportCsv') }}
-            </button>
-            <button v-if="activeTab === 'usage'" class="btn btn-secondary" :aria-expanded="showCharts" @click="showCharts = !showCharts">
-              {{ t('nav.usageCharts') }} {{ showCharts ? '−' : '+' }}
             </button>
             <button type="button" @click="resetFilters" class="btn btn-secondary">
               {{ t('common.reset') }}
@@ -123,64 +106,6 @@
           </div>
         </div>
       </div>
-      <div v-show="showCharts && activeTab === 'usage'" class="space-y-4">
-      <UsageStatsCards v-if="usageStats" :stats="usageStats" :show-account-cost="false" :strike-standard-cost="true" />
-
-      <p v-else class="card p-4 text-sm text-gray-500" role="status">
-        {{ endpointStatsLoading ? t('common.loading') : t('usage.statsUnavailable') }}
-      </p>
-
-            <div v-if="showCharts" class="flex items-center gap-2">
-              <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('admin.dashboard.granularity') }}:</span>
-              <div class="w-28">
-                <Select v-model="granularity" :options="granularityOptions" @change="loadChartData" />
-              </div>
-            </div>
-
-        <div v-if="showCharts" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <ModelDistributionChart
-            v-model:metric="modelDistributionMetric"
-            :model-stats="requestedModelStats"
-            :loading="modelStatsLoading"
-            :show-source-toggle="false"
-            :show-metric-toggle="true"
-            :enable-breakdown="false"
-            :show-account-cost="false"
-            :start-date="startDate"
-            :end-date="endDate"
-          />
-          <GroupDistributionChart
-            v-model:metric="groupDistributionMetric"
-            :group-stats="groupStats"
-            :loading="chartsLoading"
-            :show-metric-toggle="true"
-            :enable-breakdown="false"
-            :show-account-cost="false"
-            :start-date="startDate"
-            :end-date="endDate"
-          />
-        </div>
-
-        <div v-if="showCharts" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <EndpointDistributionChart
-            v-model:source="endpointDistributionSource"
-            v-model:metric="endpointDistributionMetric"
-            :endpoint-stats="inboundEndpointStats"
-            :upstream-endpoint-stats="upstreamEndpointStats"
-            :endpoint-path-stats="endpointPathStats"
-            :loading="endpointStatsLoading"
-            :show-source-toggle="false"
-            :show-metric-toggle="true"
-            :enable-breakdown="false"
-            :show-account-cost="false"
-            :title="t('usage.endpointDistribution')"
-            :start-date="startDate"
-            :end-date="endDate"
-          />
-          <TokenUsageTrend :trend-data="trendData" :loading="chartsLoading" />
-        </div>
-      </div>
-
       <div v-if="errorViewEnabled" class="flex gap-2 border-b border-gray-200 dark:border-dark-700">
         <button class="tab" :class="{ 'tab-active': activeTab === 'usage' }" @click="activeTab = 'usage'">
           {{ t('usage.tabs.usage') }}
@@ -237,63 +162,38 @@
 
 <script setup lang="ts">
 import LogDetails from '@/portal/LogDetails.vue'
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
-import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
 import { keysAPI, usageAPI, userGroupsAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import Select, { type SelectOption } from '@/components/common/Select.vue'
 import DateRangePicker from '@/components/common/DateRangePicker.vue'
-import UsageStatsCards from '@/components/admin/usage/UsageStatsCards.vue'
 import UsageTable from '@/components/admin/usage/UsageTable.vue'
-import ModelDistributionChart from '@/components/charts/ModelDistributionChart.vue'
-import GroupDistributionChart from '@/components/charts/GroupDistributionChart.vue'
-import EndpointDistributionChart from '@/components/charts/EndpointDistributionChart.vue'
-import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
 import Icon from '@/components/icons/Icon.vue'
 import UserErrorRequestsTable from '@/components/user/UserErrorRequestsTable.vue'
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { formatReasoningEffort } from '@/utils/format'
 import { getBillingModeLabel, getDisplayBillingMode as resolveDisplayBillingMode } from '@/utils/billingMode'
-import { resolveUsageRequestType, requestTypeToLegacyStream } from '@/utils/usageRequestType'
+import { resolveUsageRequestType } from '@/utils/usageRequestType'
 import type {
   ApiKey,
-  EndpointStat,
   Group,
-  GroupStat,
   ModelStat,
-  TrendDataPoint,
   UsageLog,
   UsageQueryParams,
-  UsageStatsResponse,
   UserErrorRequest,
 } from '@/types'
 import type { Column } from '@/components/common/types'
 import { COMMON_ERROR_STATUS_CODES } from '@/utils/errorBadges'
 
 const { t } = useI18n()
-const showCharts = ref(false)
 const appStore = useAppStore()
 
-type DistributionMetric = 'tokens' | 'actual_cost'
-type EndpointSource = 'inbound' | 'upstream' | 'path'
-
-const usageStats = ref<UsageStatsResponse | null>(null)
 const selectedLog = ref<UsageLog | null>(null)
 const usageLogs = ref<UsageLog[]>([])
-const trendData = ref<TrendDataPoint[]>([])
-const requestedModelStats = ref<ModelStat[]>([])
-const groupStats = ref<GroupStat[]>([])
-const inboundEndpointStats = ref<EndpointStat[]>([])
-const upstreamEndpointStats = ref<EndpointStat[]>([])
-const endpointPathStats = ref<EndpointStat[]>([])
-
 const loading = ref(false)
-const chartsLoading = ref(false)
-const modelStatsLoading = ref(false)
-const endpointStatsLoading = ref(false)
 const exporting = ref(false)
 const errorRows = ref<UserErrorRequest[]>([])
 const errorLoading = ref(false)
@@ -347,10 +247,8 @@ const applyErrorFilters = () => {
 }
 
 let abortController: AbortController | null = null
-let chartReqSeq = 0
-let statsReqSeq = 0
 let errorReqSeq = 0
-let modelStatsReqSeq = 0
+let modelOptionsReqSeq = 0
 
 const formatLocalDate = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -361,31 +259,15 @@ const getLast24HoursRangeDates = () => {
   return { start: formatLocalDate(start), end: formatLocalDate(end) }
 }
 
-const getGranularityForRange = (start: string, end: string): 'day' | 'hour' => {
-  const startTime = new Date(`${start}T00:00:00`).getTime()
-  const endTime = new Date(`${end}T00:00:00`).getTime()
-  return Math.ceil((endTime - startTime) / (1000 * 60 * 60 * 24)) <= 1 ? 'hour' : 'day'
-}
-
 const defaultRange = getLast24HoursRangeDates()
 const startDate = ref(defaultRange.start)
 const endDate = ref(defaultRange.end)
-const granularity = ref<'day' | 'hour'>(getGranularityForRange(startDate.value, endDate.value))
-
-const modelDistributionMetric = ref<DistributionMetric>('tokens')
-const groupDistributionMetric = ref<DistributionMetric>('tokens')
-const endpointDistributionMetric = ref<DistributionMetric>('tokens')
-const endpointDistributionSource = ref<EndpointSource>('inbound')
 const activeTab = ref<'usage' | 'errors'>('usage')
 const errorViewEnabled = computed(() => appStore.cachedPublicSettings?.allow_user_view_error_requests ?? false)
 
 const filters = ref<UsageQueryParams>({
   start_date: startDate.value,
   end_date: endDate.value,
-  request_type: undefined,
-  native_compaction_v2: null,
-  billing_type: null,
-  billing_mode: null,
 })
 
 const pagination = reactive({
@@ -397,36 +279,6 @@ const sortState = reactive({
   sort_by: 'created_at',
   sort_order: 'desc' as 'asc' | 'desc',
 })
-
-const granularityOptions = computed<SelectOption[]>(() => [
-  { value: 'day', label: t('admin.dashboard.day') },
-  { value: 'hour', label: t('admin.dashboard.hour') },
-])
-const requestTypeOptions = computed<SelectOption[]>(() => [
-  { value: null, label: t('admin.usage.allTypes') },
-  { value: 'ws_v2', label: t('usage.ws') },
-  { value: 'live', label: t('usage.live') },
-  { value: 'stream', label: t('usage.stream') },
-  { value: 'sync', label: t('usage.sync') },
-])
-const compactionOptions = computed<SelectOption[]>(() => [
-  { value: null, label: t('usage.allCompactionTypes') },
-  { value: true, label: t('usage.compactionOnly') },
-])
-// 订阅功能关闭后只剩余额计费，「计费类型」筛选（余额/订阅）失去意义，整块隐藏。
-const subscriptionFeatureEnabled = computed(() => resolveFeatureFlag(appStore.cachedPublicSettings, FeatureFlags.subscription))
-const billingTypeOptions = computed<SelectOption[]>(() => [
-  { value: null, label: t('admin.usage.allBillingTypes') },
-  { value: 0, label: t('admin.usage.billingTypeBalance') },
-  { value: 1, label: t('admin.usage.billingTypeSubscription') },
-])
-const billingModeOptions = computed<SelectOption[]>(() => [
-  { value: null, label: t('admin.usage.allBillingModes') },
-  { value: 'token', label: t('admin.usage.billingModeToken') },
-  { value: 'per_request', label: t('admin.usage.billingModePerRequest') },
-  { value: 'image', label: t('admin.usage.billingModeImage') },
-  { value: 'video', label: t('admin.usage.billingModeVideo') },
-])
 
 const apiKeys = ref<ApiKey[]>([])
 const groups = ref<Group[]>([])
@@ -445,21 +297,10 @@ const modelOptions = computed<SelectOption[]>(() => [
   ...modelOptionValues.value.map((model) => ({ value: model, label: model })),
 ])
 
-const normalizedFilters = computed<UsageQueryParams>(() => {
-  const requestType = filters.value.request_type
-  const legacyStream = requestType ? requestTypeToLegacyStream(requestType) : filters.value.stream
-  return {
-    ...filters.value,
-    start_date: startDate.value,
-    end_date: endDate.value,
-    stream: legacyStream === null ? undefined : legacyStream,
-  }
-})
-
 const buildUsageListParams = (page: number, pageSize: number): UsageQueryParams => ({
   page,
   page_size: pageSize,
-  ...normalizedFilters.value,
+  ...filters.value,
   sort_by: sortState.sort_by,
   sort_order: sortState.sort_order,
 })
@@ -486,69 +327,18 @@ const loadLogs = async () => {
   }
 }
 
-const loadStats = async () => {
-  const seq = ++statsReqSeq
-  usageStats.value = null
-  endpointStatsLoading.value = true
-  try {
-    const stats = await usageAPI.getStats(normalizedFilters.value)
-    if (seq !== statsReqSeq) return
-    usageStats.value = stats
-    inboundEndpointStats.value = stats.endpoints || []
-    upstreamEndpointStats.value = []
-    endpointPathStats.value = []
-  } catch (error) {
-    if (seq !== statsReqSeq) return
-    console.error('Failed to load usage stats:', error)
-    inboundEndpointStats.value = []
-    upstreamEndpointStats.value = []
-    endpointPathStats.value = []
-  } finally {
-    if (seq === statsReqSeq) endpointStatsLoading.value = false
-  }
-}
-
-const loadModelStats = async () => {
-  const seq = ++modelStatsReqSeq
-  modelStatsLoading.value = true
+const loadModelOptions = async () => {
+  const seq = ++modelOptionsReqSeq
   try {
     const response = await usageAPI.getDashboardModels({
-      ...normalizedFilters.value,
+      ...filters.value,
       model_source: 'requested',
     })
-    if (seq !== modelStatsReqSeq) return
-    requestedModelStats.value = response.models || []
+    if (seq !== modelOptionsReqSeq) return
     refreshModelOptions(response.models || [])
   } catch (error) {
-    if (seq !== modelStatsReqSeq) return
+    if (seq !== modelOptionsReqSeq) return
     console.error('Failed to load model stats:', error)
-    requestedModelStats.value = []
-  } finally {
-    if (seq === modelStatsReqSeq) modelStatsLoading.value = false
-  }
-}
-
-const loadChartData = async () => {
-  const seq = ++chartReqSeq
-  chartsLoading.value = true
-  try {
-    const snapshot = await usageAPI.getDashboardSnapshotV2({
-      ...normalizedFilters.value,
-      granularity: granularity.value,
-      include_trend: true,
-      include_model_stats: false,
-      include_group_stats: true,
-    })
-    if (seq !== chartReqSeq) return
-    trendData.value = snapshot.trend || []
-    groupStats.value = snapshot.groups || []
-  } catch (error) {
-    if (seq !== chartReqSeq) return
-    console.error('Failed to load chart data:', error)
-    trendData.value = []
-    groupStats.value = []
-  } finally {
-    if (seq === chartReqSeq) chartsLoading.value = false
   }
 }
 
@@ -565,17 +355,13 @@ const refreshModelOptions = (models: ModelStat[]) => {
 const applyFilters = () => {
   pagination.page = 1
   void loadLogs()
-  void loadStats()
-  void loadModelStats()
-  void loadChartData()
+  void loadModelOptions()
   resetErrorRows()
 }
 
 const refreshData = () => {
   void loadLogs()
-  void loadStats()
-  void loadModelStats()
-  void loadChartData()
+  void loadModelOptions()
   if (activeTab.value === 'errors') void loadErrors()
 }
 
@@ -586,12 +372,7 @@ const resetFilters = () => {
   filters.value = {
     start_date: range.start,
     end_date: range.end,
-    request_type: undefined,
-    native_compaction_v2: null,
-    billing_type: null,
-    billing_mode: null,
   }
-  granularity.value = getGranularityForRange(range.start, range.end)
   applyFilters()
   if (activeTab.value === 'errors') {
     errorFilter.value = { model: '', category: '', api_key_id: null, status_code: null }
@@ -604,7 +385,6 @@ const onDateRangeChange = (range: { startDate: string; endDate: string; preset: 
   endDate.value = range.endDate
   filters.value.start_date = range.startDate
   filters.value.end_date = range.endDate
-  granularity.value = getGranularityForRange(range.startDate, range.endDate)
   applyFilters()
 }
 
@@ -962,13 +742,58 @@ onUnmounted(() => {
   abortController?.abort()
   document.removeEventListener('click', handleColumnClickOutside)
 })
-
-watch(endpointDistributionSource, () => {
-  // Endpoint source switching is handled by the chart component using already loaded stats.
-})
 </script>
 
 <style scoped>
+.usage-page {
+  --log-ink: #18181b;
+  --log-paper: #fff;
+  --log-soft: #f4f4f5;
+  --log-line: #e4e4e7;
+}
+.dark .usage-page { --log-ink: #fafafa; --log-paper: #18181b; --log-soft: #27272a; --log-line: #3f3f46; }
+.usage-page :deep(.text-green-600),
+.usage-page :deep(.text-emerald-600),
+.usage-page :deep(.text-primary-600),
+.usage-page :deep(.tab-active) { color: var(--log-ink); }
+.usage-page :deep(.tab-active) { border-color: var(--log-ink); }
+.usage-page :deep(.bg-emerald-500) { background-color: #a1a1aa; }
+.usage-page :deep(.from-emerald-500) { --tw-gradient-from: #a1a1aa var(--tw-gradient-from-position); }
+.usage-page :deep(.to-emerald-500) { --tw-gradient-to: #a1a1aa var(--tw-gradient-to-position); }
+.usage-page :deep(.text-emerald-500),
+.usage-page :deep(.text-violet-500) { color: #71717a; }
+.usage-page :deep(.bg-violet-100),
+.usage-page :deep(.bg-indigo-100),
+.usage-page :deep(.bg-blue-100),
+.usage-page :deep(.bg-emerald-100),
+.usage-page :deep(.bg-teal-100),
+.usage-page :deep([aria-current='page']) {
+  background-color: var(--log-soft);
+  color: var(--log-ink);
+  border-color: var(--log-line);
+}
+.log-controls :deep(.date-picker-dropdown) {
+  background: var(--log-paper);
+  border-color: var(--log-line);
+  width: min(340px, calc(100vw - 60px));
+  min-width: 0;
+}
+.log-controls :deep(.date-picker-input) { min-width: 0; accent-color: var(--log-ink); }
+.log-controls :deep(.date-picker-trigger-open),
+.log-controls :deep(.date-picker-trigger:focus),
+.log-controls :deep(.date-picker-input:focus),
+.log-controls :deep(.select-trigger-open) {
+  border-color: var(--log-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--log-ink) 8%, transparent);
+}
+.log-controls .btn[aria-expanded='true'],
+.log-controls :deep(.date-picker-preset:hover) { background: var(--log-soft); color: var(--log-ink); }
+.log-controls :deep(.date-picker-preset.date-picker-preset-active),
+.log-controls :deep(.date-picker-apply),
+.log-controls .btn-primary { background: var(--log-ink); color: var(--log-paper); border-color: transparent; box-shadow: none; }
+.log-controls :deep(.date-picker-apply:hover), .log-controls .btn-primary:hover { opacity: .85; }
+.log-controls .column-menu { max-width: calc(100vw - 48px); color: var(--log-ink); }
+.log-controls .column-menu button:focus-visible { outline: 1px solid currentColor; outline-offset: -2px; }
 .log-filters :deep(.date-picker-trigger) { width: 100%; justify-content: space-between; }
 .log-filters :deep(.date-picker-value) { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) {

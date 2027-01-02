@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import UsageView from '../UsageView.vue'
@@ -116,7 +116,6 @@ vi.mock('vue-i18n', async () => {
 })
 
 const simpleStub = { template: '<div><slot /></div>' }
-const chartStub = { template: '<div />' }
 
 const usageLog = {
   id: 1,
@@ -159,13 +158,8 @@ function mountUsageView() {
         Select: true,
         DateRangePicker: true,
         Icon: true,
-        UsageStatsCards: { name: 'UsageStatsCards', props: ['stats'], template: '<div />' },
-        UsageTable: { ...chartStub, props: ['columns'] },
+        UsageTable: { template: '<div />', props: ['columns'] },
         UserErrorRequestsTable: { name: 'UserErrorRequestsTable', props: ['rows', 'total', 'loading'], template: '<div />' },
-        ModelDistributionChart: chartStub,
-        GroupDistributionChart: chartStub,
-        EndpointDistributionChart: chartStub,
-        TokenUsageTrend: chartStub,
       },
     },
   })
@@ -186,61 +180,14 @@ describe('user UsageView', () => {
     showInfo.mockReset()
 
     query.mockResolvedValue({ items: [usageLog], total: 1, pages: 1 })
-    getStats.mockResolvedValue({
-      total_requests: 1,
-      total_input_tokens: 10,
-      total_output_tokens: 20,
-      total_cache_tokens: 0,
-      total_tokens: 30,
-      total_cost: 0.1,
-      total_actual_cost: 0.08,
-      average_duration_ms: 12,
-      endpoints: [],
-      upstream_endpoints: [],
-      endpoint_paths: [],
-    })
     getDashboardModels.mockResolvedValue({
       models: [{ model: 'gpt-5.4', requests: 1, input_tokens: 10, output_tokens: 20, cache_creation_tokens: 0, cache_read_tokens: 0, total_tokens: 30, cost: 0.1, actual_cost: 0.08 }],
       start_date: '2026-03-08',
       end_date: '2026-03-08',
     })
-    getDashboardSnapshotV2.mockResolvedValue({
-      generated_at: '2026-03-08T00:00:00Z',
-      start_date: '2026-03-08',
-      end_date: '2026-03-08',
-      granularity: 'hour',
-      trend: [],
-      groups: [],
-    })
     listMyErrorRequests.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20, pages: 0 })
     list.mockResolvedValue({ items: [{ id: 1, name: 'demo-key' }], total: 1, page: 1, page_size: 100, pages: 1 })
     getAvailable.mockResolvedValue([{ id: 1, name: 'default' }])
-  })
-
-  it('invalidates the summary when the key changes and recovers on refresh', async () => {
-    const wrapper = mountUsageView()
-    await flushPromises()
-    const cards = () => wrapper.findComponent({ name: 'UsageStatsCards' })
-    expect(cards().props('stats').total_actual_cost).toBe(0.08)
-
-    let rejectStats!: (error: Error) => void
-    getStats.mockReturnValueOnce(new Promise((_, reject) => { rejectStats = reject }))
-    const select = wrapper.findAllComponents(Select).find((item) =>
-      item.props('options').some((option: SelectOption) => option.label === 'All API Keys')
-    )!
-    select.vm.$emit('update:modelValue', 1)
-    select.vm.$emit('change', 1)
-    await flushPromises()
-    expect(cards().exists()).toBe(false)
-
-    rejectStats(new Error('timeout'))
-    await flushPromises()
-    expect(wrapper.text()).toContain('usage.statsUnavailable')
-    getStats.mockResolvedValueOnce({ total_actual_cost: 0 })
-    await wrapper.findAll('button').find((button) => button.text() === 'Search')!.trigger('click')
-    await flushPromises()
-    expect(cards().props('stats').total_actual_cost).toBe(0)
-    wrapper.unmount()
   })
 
   it('only accepts the current error page response and loading state', async () => {
@@ -270,19 +217,17 @@ describe('user UsageView', () => {
     wrapper.unmount()
   })
 
-  it('loads logs, stats, model stats, and snapshot on first render', async () => {
+  it('loads logs and model options without requesting removed analysis data', async () => {
     const wrapper = mountUsageView()
     await flushPromises()
 
     expect(wrapper.findComponent(UsageTable).props('columns').map((column: { key: string }) => column.key)).toContain('latency')
     expect(query).toHaveBeenCalled()
-    expect(getStats).toHaveBeenCalled()
+    expect(getStats).not.toHaveBeenCalled()
+    expect(getDashboardSnapshotV2).not.toHaveBeenCalled()
+    expect(wrapper.findAllComponents(Select)).toHaveLength(3)
+    expect(wrapper.text()).not.toContain('nav.usageCharts')
     expect(getDashboardModels).toHaveBeenCalled()
-    expect(getDashboardSnapshotV2).toHaveBeenCalledWith(expect.objectContaining({
-      include_trend: true,
-      include_model_stats: false,
-      include_group_stats: true,
-    }))
     expect(list).toHaveBeenCalledTimes(1)
     expect(list).toHaveBeenCalledWith(1, 100)
     expect(getAvailable).toHaveBeenCalled()
@@ -375,54 +320,9 @@ describe('user UsageView', () => {
     wrapper.unmount()
   })
 
-  it('propagates and resets the native compaction filter across page requests', async () => {
-    const wrapper = mountUsageView()
-    await flushPromises()
-
-    expect((wrapper.vm as any).compactionOptions).toEqual([
-      { value: null, label: 'All Requests' },
-      { value: true, label: 'Compaction Only' },
-    ])
-
-    query.mockClear()
-    getStats.mockClear()
-    getDashboardModels.mockClear()
-    getDashboardSnapshotV2.mockClear()
-
-    ;(wrapper.vm as any).filters.native_compaction_v2 = true
-    ;(wrapper.vm as any).applyFilters()
-    await flushPromises()
-
-    expect(query).toHaveBeenCalledWith(
-      expect.objectContaining({ native_compaction_v2: true }),
-      expect.anything()
-    )
-    expect(getStats).toHaveBeenCalledWith(expect.objectContaining({ native_compaction_v2: true }))
-    expect(getDashboardModels).toHaveBeenCalledWith(expect.objectContaining({ native_compaction_v2: true }))
-    expect(getDashboardSnapshotV2).toHaveBeenCalledWith(expect.objectContaining({ native_compaction_v2: true }))
-
-    query.mockClear()
-    getStats.mockClear()
-    getDashboardModels.mockClear()
-    getDashboardSnapshotV2.mockClear()
-
-    ;(wrapper.vm as any).resetFilters()
-    await flushPromises()
-
-    expect((wrapper.vm as any).filters.native_compaction_v2).toBeNull()
-    expect(query).toHaveBeenCalledWith(
-      expect.objectContaining({ native_compaction_v2: null }),
-      expect.anything()
-    )
-    expect(getStats).toHaveBeenCalledWith(expect.objectContaining({ native_compaction_v2: null }))
-    expect(getDashboardModels).toHaveBeenCalledWith(expect.objectContaining({ native_compaction_v2: null }))
-    expect(getDashboardSnapshotV2).toHaveBeenCalledWith(expect.objectContaining({ native_compaction_v2: null }))
-  })
-
   it('exports csv with current filters and without admin-only fields', async () => {
     const wrapper = mountUsageView()
     await flushPromises()
-    ;(wrapper.vm as any).filters.native_compaction_v2 = true
 
     let exportedBlob: Blob | null = null
     let csvContent = ''
@@ -447,7 +347,6 @@ describe('user UsageView', () => {
       page_size: 1000,
       sort_by: 'created_at',
       sort_order: 'desc',
-      native_compaction_v2: true,
     }))
     expect(clickSpy).toHaveBeenCalled()
     expect(showSuccess).toHaveBeenCalled()
@@ -675,37 +574,5 @@ describe('user UsageView', () => {
     window.URL.revokeObjectURL = originalRevokeObjectURL
     vi.unstubAllGlobals()
     clickSpy.mockRestore()
-  })
-})
-
-describe('UsageView subscription feature flag', () => {
-  afterEach(() => {
-    appStoreState.cachedPublicSettings = { allow_user_view_error_requests: true }
-  })
-
-  function billingTypeSelect(wrapper: ReturnType<typeof mountUsageView>) {
-    return wrapper.findAllComponents(Select).find((select) =>
-      select.props('options').some((option: SelectOption) => option.label === 'Subscription')
-    )
-  }
-
-  it('offers the balance / subscription billing-type filter by default', async () => {
-    const wrapper = mountUsageView()
-    await flushPromises()
-
-    expect(billingTypeSelect(wrapper)).toBeDefined()
-    expect(wrapper.text()).toContain('Billing type')
-    wrapper.unmount()
-  })
-
-  it('hides the billing-type filter entirely when subscriptions are disabled', async () => {
-    appStoreState.cachedPublicSettings = { allow_user_view_error_requests: true, subscription_enabled: false }
-
-    const wrapper = mountUsageView()
-    await flushPromises()
-
-    expect(billingTypeSelect(wrapper)).toBeUndefined()
-    expect(wrapper.text()).not.toContain('Billing type')
-    wrapper.unmount()
   })
 })

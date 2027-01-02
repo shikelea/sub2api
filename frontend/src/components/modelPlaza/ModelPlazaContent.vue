@@ -1,6 +1,6 @@
 <template>
   <ModelDetail v-if="model && response && !loading && !error" :name="model" :groups="response.groups" />
-  <MarketCards v-else-if="response && !loading && !error && view === 'cards'" :groups="response.groups" @table="view = 'table'">
+  <MarketCards v-else-if="response && !loading && !error" :groups="response.groups">
     <div v-if="descriptionHtml" class="plaza-description mb-5 text-sm" v-html="descriptionHtml"></div>
     <p v-if="!isAuthenticated" class="mb-4 text-xs text-gray-500">{{ t('modelPlaza.anonymousHint') }}</p>
   </MarketCards>
@@ -38,48 +38,7 @@
     >
       {{ t('modelPlaza.loadFailed') }}
     </div>
-    <template v-else>
-      <!-- 筛选区:平台 → 分组 → 倍率 -->
-      <div class="plaza-browser" :class="{ 'with-filters': !embedded && view === 'cards' }">
-        <PlazaFilterBar
-          :platforms="platforms"
-          :groups="groupOptions"
-          :rates="rates"
-          :platform="selectedPlatform"
-          :group-id="selectedGroupId"
-          :rate="selectedRate"
-          :search="searchQuery"
-          @update:platform="selectedPlatform = $event"
-          @update:group-id="selectedGroupId = $event"
-          @update:rate="selectedRate = $event"
-          @update:search="searchQuery = $event"
-        />
-
-        <!-- 分组分节的模型清单(默认按生效倍率升序) -->
-        <div v-if="filteredGroups.length > 0" class="space-y-5">
-          <div class="flex items-center justify-end gap-1 text-sm">
-            <button
-              v-for="mode in ['cards', 'table']"
-              :key="mode"
-              class="rounded-lg px-4 py-2"
-              :class="view === mode ? 'bg-gray-900 text-white dark:bg-white dark:text-black' : ''"
-              @click="view = mode"
-            >
-              {{ mode === 'cards' ? tr('模型卡片', 'Cards') : tr('分组价目表', 'Pricing table') }}
-            </button>
-          </div>
-          <template v-if="view === 'table'"
-            ><PlazaGroupSection v-for="g in filteredGroups" :key="g.id" :group="g"
-          /></template>
-        </div>
-        <div
-          v-else
-          class="rounded-2xl border border-dashed border-gray-300 px-5 py-12 text-center text-sm text-gray-500 dark:border-dark-600 dark:text-dark-400"
-        >
-          {{ searchActive ? t('modelPlaza.noSearchResult') : t('modelPlaza.empty') }}
-        </div>
-      </div>
-    </template>
+    <p v-else class="py-12 text-center text-sm text-gray-500">{{ t('modelPlaza.empty') }}</p>
   </div>
 </template>
 
@@ -88,14 +47,12 @@ import MarketCards from '@/portal/MarketCards.vue'
 import ModelDetail from '@/portal/ModelDetail.vue'
 import { usePortal } from '@/portal/portal'
 import { useRoute } from 'vue-router'
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import Icon from '@/components/icons/Icon.vue'
-import PlazaFilterBar from './PlazaFilterBar.vue'
-import PlazaGroupSection from './PlazaGroupSection.vue'
-import type { ModelPlazaGroup, ModelPlazaResponse } from '@/api/modelPlaza'
+import type { ModelPlazaResponse } from '@/api/modelPlaza'
 import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{
@@ -110,16 +67,8 @@ const { t } = useI18n()
 const { tr } = usePortal()
 const route = useRoute()
 const model = computed(() => (typeof route.query.model === 'string' ? route.query.model : ''))
-const view = ref('cards')
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-
-const selectedPlatform = ref<string>('all')
-const selectedGroupId = ref<number | 'all'>('all')
-const selectedRate = ref<number | 'all'>('all')
-const searchQuery = ref('')
-
-const searchActive = computed(() => searchQuery.value.trim() !== '')
 
 const descriptionHtml = computed(() => {
   const md = props.response?.description?.trim()
@@ -127,86 +76,9 @@ const descriptionHtml = computed(() => {
   return DOMPurify.sanitize(marked.parse(md) as string)
 })
 
-/** 生效倍率 = 用户专属倍率 ?? 分组默认倍率。 */
-function effectiveRate(g: ModelPlazaGroup): number {
-  return g.user_rate_multiplier ?? g.rate_multiplier
-}
-
-const platforms = computed(() =>
-  [...new Set((props.response?.groups ?? []).map((g) => g.platform).filter(Boolean))].sort(),
-)
-
-const groupOptions = computed(() =>
-  (props.response?.groups ?? []).map((g) => ({
-    id: g.id,
-    name: g.name,
-    platform: g.platform,
-    rate: effectiveRate(g),
-  })),
-)
-
-/** 全量生效倍率;当前组合下不可用的项由 FilterBar 置灰而非隐藏。 */
-const rates = computed(() =>
-  [...new Set((props.response?.groups ?? []).map(effectiveRate))].sort((a, b) => a - b),
-)
-
-/** 数据刷新后选中的倍率可能不复存在,重置为全部。 */
-watch(rates, (list) => {
-  if (selectedRate.value !== 'all' && !list.includes(selectedRate.value)) {
-    selectedRate.value = 'all'
-  }
-})
-
-const filteredGroups = computed(() => {
-  let groups = props.response?.groups ?? []
-  if (selectedPlatform.value !== 'all') {
-    groups = groups.filter((g) => g.platform === selectedPlatform.value)
-  }
-  if (selectedGroupId.value !== 'all') {
-    groups = groups.filter((g) => g.id === selectedGroupId.value)
-  }
-  if (selectedRate.value !== 'all') {
-    groups = groups.filter((g) => effectiveRate(g) === selectedRate.value)
-  }
-  // 模型名搜索:分组内只留命中的模型,整组无命中则隐藏该分组。
-  const q = searchQuery.value.trim().toLowerCase()
-  if (q) {
-    groups = groups
-      .map((g) => ({ ...g, models: g.models.filter((m) => m.name.toLowerCase().includes(q)) }))
-      .filter((g) => g.models.length > 0)
-  }
-  // 专属倍率会改变生效值,不能只依赖后端按默认倍率的排序。
-  return [...groups].sort((a, b) => effectiveRate(a) - effectiveRate(b) || a.name.localeCompare(b.name))
-})
 </script>
 
 <style scoped>
-.plaza-browser {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-}
-@media (min-width: 1024px) {
-  .with-filters {
-    grid-template-columns: 210px minmax(0, 1fr);
-  }
-  .with-filters > :first-child {
-    align-self: start;
-    padding-right: 16px;
-    border-right: 1px solid #8892aa27;
-  }
-  .with-filters > :first-child :deep(.flex.items-start) {
-    display: grid;
-    gap: 10px;
-  }
-  .with-filters > :first-child :deep(div.relative) {
-    width: 100%;
-  }
-  .with-filters > :first-child :deep(span.shrink-0) {
-    width: auto;
-  }
-}
-
 .plaza-description {
   line-height: 1.7;
   overflow-wrap: anywhere;
